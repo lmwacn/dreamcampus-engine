@@ -207,6 +207,18 @@ function sameFraming(a,b){
   return true
 }
 
+// 用视线转角和中近景的视差估算本帧扫过的像素数。微动时仍按真实相机重投影，
+// 仅固定遮蔽和反弹光的采样方向，避免一次很小的鼠标输入就让整屏重新抽样。
+function sampleTurn(previous, lens, height) {
+  const a = previous.elements, b = lens.matrixWorld.elements
+  const turn = Math.hypot(b[8]-a[8], b[9]-a[9], b[10]-a[10])
+  const travel = Math.hypot(b[12]-a[12], b[13]-a[13], b[14]-a[14])
+  const focal = .5 * height * Math.abs(lens.projectionMatrix.elements[5])
+  const pixels = focal * (turn + travel / 5)
+  // 以 5 米处为参考。最外圈采样半径约为画面高度的 15%，转动时让它缓慢扫过相邻点。
+  return Math.min(.12, Math.max(0, pixels - .25) / (.30 * height))
+}
+
 // 日落只中和少量暖色，阴雨与蓝调时刻略补红。绿色为基准，按线性亮度归一化。
 // 不从画面平均颜色推断白点，以免镜头转向红砖、草坪或蓝玻璃时整幅画面变色。
 export function cameraWhite(target, sky, cloud) {
@@ -281,11 +293,11 @@ export function createPhotometry(T, renderer, small, displayEncoded = false) {
     const old=lastMeter
     lastMeter=meter
     meter=old
-    // 走动时换方向补齐细边。停住后固定采样，避免低帧率风动刷新让窗框和桌脚反复闪烁。
+    // 反射探针更新只使历史颜色失效，原地刷新时不应重置采样方向。
     const moved=!lastWorld.equals(lens.matrixWorld)
-    if(!available)phase=0
-    else if(moved)phase=(phase+1)%16
-    uniforms.sampleAngle.value=phase*2.3999632297
+    if(cut||through)phase=0
+    else if(moved)phase=(phase+sampleTurn(lastWorld,lens,h))%(2*Math.PI)
+    uniforms.sampleAngle.value=phase
     // 同一机位直接按像素对齐，绕开远景矩阵相乘后放大的舍入误差。变焦仍要重投影。
     const wasMoving=temporal.feedback.value>0&&!temporal.steady.value
     temporal.steady.value=available&&!moved&&sameFraming(lastProjection,lens.projectionMatrix)

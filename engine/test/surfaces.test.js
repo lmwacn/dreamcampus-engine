@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { inspectSurfaces, prepareBoxBatches, prepareStaticBoxes } from '@dreamcampus/engine/surfaces'
+import { inspectSurfaces, isBoxVariant, prepareBoxBatches, prepareStaticBoxes } from '@dreamcampus/engine/surfaces'
 
 const cube = new T.BoxGeometry()
 const road = { x:0,y:-.04,z:-22,w:34,h:.08,d:199 }
@@ -173,4 +173,94 @@ test('有变形或索引分组改变的盒子不能误用单位盒算法', () =>
   for (const shape of [new T.BoxGeometry(1,2,1), new T.BoxGeometry().translate(0,.5,0), reordered, limited]) {
     assert.throws(() => prepareBoxBatches(new Map(),shape),/单位 BoxGeometry/)
   }
+})
+
+function batchesOf(meshes, shape = cube) {
+  return new Map(meshes.map(m => [m.material, new Map([[shape, [[m.matrix, 0xabcdef]]]])]))
+}
+
+function areaOn(geometry, side) {
+  const group = geometry.groups.find(g => g.materialIndex === side)
+  if (!group) return 0
+  const { position, normal } = geometry.attributes
+  const vertex = i => new T.Vector3().fromBufferAttribute(position, geometry.index.getX(i))
+  let area = 0
+  for (let i = group.start; i < group.start + group.count; i += 3) {
+    const triangle = new T.Triangle(vertex(i), vertex(i+1), vertex(i+2))
+    const n = new T.Vector3().fromBufferAttribute(normal, geometry.index.getX(i))
+    assert.ok(triangle.getNormal(new T.Vector3()).dot(n) > .999)
+    area += triangle.getArea()
+  }
+  return area
+}
+
+test('二中一号楼齐平红墙盖住楼板侧面，两个窄端和红墙外露部分仍可见', () => {
+  const floor = mesh({x:-50.435,y:3.628,z:-6.739,w:3.13,h:.204,d:13.122})
+  const wall = mesh({x:-51.88,y:3.3775,z:-6.74,w:13.06,h:.705,d:.24,ry:-Math.PI/2})
+  for (const pair of [[floor,wall],[wall,floor]]) {
+    const groups = batchesOf(pair)
+    // 红墙与楼板有两个接触面，转角两面都应保持同样的材质次序。
+    assert.equal(prepareBoxBatches(groups,cube),1)
+    const [panel] = groups.get(floor.material).keys()
+    const [cladding] = groups.get(wall.material).keys()
+    assert.ok(isBoxVariant(panel,cube))
+    assert.ok(Math.abs(areaOn(panel,1)*13.122 - .062) < 1e-6)
+    assert.ok(Math.abs(areaOn(panel,2) - (1 - .24*13.06/(3.13*13.122))) < 1e-6)
+    assert.equal(areaOn(cladding,4),1)
+    assert.equal(areaOn(cladding,2),1)
+    assert.equal(groups.get(floor.material).get(panel)[0][1],0xabcdef)
+    assert.equal(prepareBoxBatches(groups,cube),0)
+  }
+})
+
+test('裁剪按局部方向保留窗洞、纹理和绕序，转角墙共用形状，释放标记彼此独立', () => {
+  const unit = new T.BoxGeometry()
+  unit.userData.shared = true
+  const walls = [], all = []
+  for (const ry of [0,Math.PI/2,Math.PI,-Math.PI/2]) {
+    const transform = new T.Matrix4().makeRotationY(ry).setPosition(20*walls.length,0,0)
+    const part = (x,y,w,h,d) => {
+      const item = mesh({x,y,z:-d/2,w,h,d})
+      item.matrix.premultiply(transform)
+      all.push(item)
+      return item
+    }
+    walls.push(part(0,0,6,4,.6))
+    part(-2,0,2,4,.1)
+    part(2.5,0,1,4,.1)
+    part(0,-1.5,6,1,.1)
+    part(0,1,6,2,.1)
+  }
+  const groups = batchesOf(all,unit)
+  assert.equal(prepareBoxBatches(groups,unit),4)
+  const [cut] = groups.get(walls[0].material).keys()
+  for (const m of walls) assert.ok(groups.get(m.material).has(cut))
+  assert.equal(unit.userData.shared,true)
+  assert.equal(cut.userData.shared,false)
+  assert.ok(Math.abs(areaOn(cut,4)-3/24)<1e-6)
+  const {position,uv} = cut.attributes
+  const front = cut.groups.find(g => g.materialIndex === 4)
+  for (let k = front.start; k < front.start+front.count; k++) {
+    const i = cut.index.getX(k)
+    const x = position.getX(i), y = position.getY(i)
+    assert.ok(x >= -1/6-1e-6 && x <= 2/6+1e-6 && y >= -.25 && y <= 0)
+    assert.ok(Math.abs(uv.getX(i)-x-.5)<1e-6 && Math.abs(uv.getY(i)-y-.5)<1e-6)
+  }
+})
+
+test('齐平裁剪排除相同厚度、活动、分级、透光、投影不匹配和自定义顶点的构件', () => {
+  const base = mesh({x:0,y:0,z:-1,w:6,h:4,d:2})
+  const tile = {x:0,y:0,z:-.05,w:3,h:2,d:.1}
+  for (const options of [{transparent:true},{userData:{keepFaces:true}},{userData:{noCast:true}}])
+    assert.equal(prepareBoxBatches(batchesOf([base,mesh(tile,options)]),cube),0)
+  for (const change of [{z:-1,d:2},{z:-.049},{z:-.051,x:2.5}])
+    assert.equal(prepareBoxBatches(batchesOf([base,mesh({...tile,...change})]),cube),0)
+  const finish = mesh(tile)
+  const groups = batchesOf([base,finish])
+  assert.equal(prepareBoxBatches(groups,cube,(_,m) => m !== finish.material),0)
+  groups.get(finish.material).get(cube)[0].push([])
+  assert.equal(prepareBoxBatches(groups,cube),0)
+  const custom = new T.BoxGeometry()
+  custom.setAttribute('color',custom.attributes.normal.clone())
+  assert.equal(prepareBoxBatches(batchesOf([base,finish],custom),custom),0)
 })

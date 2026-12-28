@@ -1,3 +1,5 @@
+import { canCut, remaining, cutGeometry } from './surfaceCuts.js'
+
 // 校园坐标以米计。只判定平行、同向的实体面；共边、背靠背和隔空的面不能互相裁掉。
 const tolerance = .005, minArea = .25, epsilon = 1e-7
 const names = ['+X', '-X', '+Y', '-Y', '+Z', '-Z']
@@ -159,9 +161,9 @@ function addBox(buckets, part, matrix) {
   addFaces(buckets, part, [m[12],m[13],m[14]], size, axes)
 }
 
-function hiddenFaces(buckets, compatible) {
+function hiddenFaces(buckets, compatible, record) {
   const hidden = new Map()
-  for (const { part, bit } of coveredFaces(buckets, compatible))
+  for (const { part, bit } of coveredFaces(buckets, compatible, record))
     hidden.set(part, (hidden.get(part) ?? 0) | bit)
   return hidden
 }
@@ -184,7 +186,7 @@ function exposed(cube, mask) {
       for (let k = start; k < start + count; k++) index.push(cube.index.getX(k))
     }
     geometry.setIndex(index)
-    geometry.userData.shared = true
+    geometry.userData = { ...cube.userData, shared:true }
     sources.set(geometry, cube)
     cache.set(mask, geometry)
   }
@@ -227,17 +229,52 @@ export function prepareBoxBatches(groups, cube, permanent) {
       addBox(buckets, item, item[0])
     }
   }
-  const hidden = hiddenFaces(buckets, (a, b) => noShadow.has(a) || !noShadow.has(b))
+  const compatible = (a, b) => noShadow.has(a) || !noShadow.has(b)
+  const flush = new Map()
+  // 齐平的小构件（饰条、柱脚等）应露在主体外。用整个盒的体积排序，
+  // 避免一道薄而长的墙盖掉较厚的柱脚，也使多个面相交时先后关系一致。
+  const volume = f => f.depth * (f.r-f.l) * (f.b-f.t)
+  function contact(a, b, face, gap) {
+    if (gap > epsilon || Math.abs(a.depth-b.depth) <= epsilon) return
+    const va = volume(a), vb = volume(b)
+    if (Math.abs(va-vb) <= epsilon * Math.max(va,vb)) return
+    const [base, cover] = va > vb ? [a,b] : [b,a]
+    if (!compatible(base.part, cover.part)) return
+    if (!flush.has(base)) flush.set(base, { axis:face >> 1, covers:[] })
+    flush.get(base).covers.push(cover)
+  }
+  const hidden = hiddenFaces(buckets, compatible, canCut(cube) ? contact : undefined)
+  const cuts = new Map(), cache = new Map()
+  for (const [face, overlap] of flush) {
+    const {part, bit} = face, mask = hidden.get(part) ?? 0
+    if (mask & bit) continue
+    const pieces = remaining(cube, face, overlap, epsilon)
+    if (pieces.length) {
+      if (!cuts.has(part)) cuts.set(part, [])
+      cuts.get(part)[Math.log2(bit)] = pieces
+    }
+    hidden.set(part, pieces.length ? mask : mask | bit)
+  }
   if (!hidden.size) return 0
+  function variant(mask, pieces) {
+    if (!pieces) return exposed(cube,mask)
+    const key = JSON.stringify([mask, pieces])
+    if (!cache.has(key)) {
+      const geometry = cutGeometry(cube, mask, pieces)
+      sources.set(geometry, cube)
+      cache.set(key, geometry)
+    }
+    return cache.get(key)
+  }
   for (const shapes of groups.values()) {
     const items = shapes.get(cube)
     if (!items) continue
     let keep = 0
     for (const item of items) {
       const mask = hidden.get(item)
-      if (!mask) items[keep++] = item
+      if (mask === undefined) items[keep++] = item
       else if (mask !== 63) {
-        const shape = exposed(cube,mask)
+        const shape = variant(mask,cuts.get(item))
         if (!shapes.has(shape)) shapes.set(shape,[])
         shapes.get(shape).push(item)
       }

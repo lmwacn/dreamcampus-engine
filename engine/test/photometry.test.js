@@ -166,6 +166,36 @@ test('停住后低频刷新不旋转采样方向，继续走动才更新', () =>
   assert.notEqual(response.uniforms.sampleAngle.value, angle)
 })
 
+test('微动不切换遮蔽方向，重拍倒影不重置相位，正常转身按取景变化渐进采样', () => {
+  const { lens, draw, response } = createView()
+  const angle = () => response.uniforms.sampleAngle.value
+  draw(0)
+  for (let i = 1; i <= 20; i++) {
+    lens.rotation.y = (i % 2) * .00002
+    lens.position.x = 40 + (i % 2) * .0002
+    const { resolve } = draw(i / 60)
+    assert.equal(angle(), 0)
+    assert.equal(resolve.steady, false, '真实的微动仍要重投影')
+  }
+  lens.rotation.y = .01
+  draw(.4)
+  const first = angle()
+  assert.ok(first > 0 && first < .05)
+  const probe = draw(.42, { invalidate: true })
+  assert.equal(probe.resolve.feedback, 0)
+  assert.equal(angle(), first)
+  lens.rotation.y += .2
+  draw(.46)
+  assert.ok(angle() - first > first && angle() - first <= .121)
+  const last = angle()
+  lens.near *= 8
+  lens.updateProjectionMatrix()
+  draw(.48)
+  assert.equal(angle(), last)
+  draw(.51, { through: true })
+  assert.equal(angle(), 0)
+})
+
 test('同一远景机位逐像素取历史，变焦和偏轴取景重新对齐，跨门清空历史', () => {
   const { lens, draw } = createView()
   lens.position.set(-373.2, 41.05, 416.8)
