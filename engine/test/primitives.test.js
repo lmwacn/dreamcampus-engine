@@ -68,6 +68,39 @@ test('合批先应用组件自身变换再切换房间坐标，保留现有顶�
   assert.equal(uv.getY(0), .75)
 })
 
+test('挤出轮廓合批剔除零法线空面，同步移动贴图、顶点色、材质分组和绘制范围', () => {
+  const shape = new T.Shape([new T.Vector2(0, 0), new T.Vector2(0, 1), new T.Vector2(1, 1), new T.Vector2(1, 0)])
+  // 零深度保留两套字面，侧壁的三角形全部退化。第二个轮廓的属性要随字面前移。
+  const geo = new T.ExtrudeGeometry([shape, shape], { depth: 0, bevelEnabled: false }).clone()
+  const { position, uv } = geo.attributes
+  const color = new T.Uint8BufferAttribute(Array.from({ length: position.count * 3 }, (_, i) => i), 3, true)
+  geo.setAttribute('color', color)
+  geo.setDrawRange(12, 36)
+  const kept = array => [...array.slice(0, array.length / 6), ...array.slice(array.length / 2, array.length * 2 / 3)]
+  const expectedUV = kept(uv.array), expectedColor = kept(color.array)
+  prepareMerge(T, geo, 0, 1, 2, 3)
+  assert.deepEqual(geo.groups, [{ start: 0, count: 12, materialIndex: 0 }, { start: 12, count: 12, materialIndex: 0 }])
+  assert.deepEqual(geo.drawRange, { start: 12, count: 12 })
+  for (const attr of Object.values(geo.attributes)) assert.equal(attr.count, 24)
+  assert.deepEqual([...geo.attributes.uv.array], expectedUV)
+  assert.deepEqual([...geo.attributes.color.array], expectedColor)
+  assert.equal(geo.attributes.color.normalized, true)
+  for (let i = 0; i < position.count; ++i) {
+    assert.equal(position.getZ(i), 3)
+    assert.equal(Math.abs(geo.attributes.normal.getZ(i)), 1)
+  }
+})
+
+test('挤出轮廓保留微小但有效的侧面和默认绘制范围', () => {
+  const path = new T.Shape([new T.Vector2(0, 0), new T.Vector2(0, 1), new T.Vector2(1, 0)])
+  const geo = new T.ExtrudeGeometry(path, { depth: 1e-7, bevelEnabled: false })
+  const original = geo.attributes.position.array
+  prepareMerge(T, geo, 0xffffff)
+  assert.equal(geo.attributes.position.array, original)
+  assert.equal(geo.attributes.position.count, 24)
+  assert.deepEqual(geo.drawRange, { start: 0, count: Infinity })
+})
+
 test('原始画布完成绘制后再按设备缩图，保留贴字、接触阴影和墙面噪声的渲染参数', t => {
   const context = { willReadFrequently: true }
   const text = [], stops = []

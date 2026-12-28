@@ -165,3 +165,42 @@ test('同一时钟重新绑定后，旧页面的清理函数不能解绑新页�
   assert.equal(cycle.clock.text, '12:00')
   stop()
 })
+
+test('季节渐变中减少动态，漏发或迟到的偏好事件只处理一次，手动继续播放仍有效', () => {
+  const cycle = createCampusCycle()
+  const media = Object.assign(new EventTarget(), { matches: false })
+  const changes = []
+  const apply = (reduced) => {
+    changes.push(reduced)
+    if (reduced) cycle.clock.finish()
+  }
+  const unbind = cycle.bindMotionPreference(media, apply)
+  assert.throws(() => cycle.bindMotionPreference(media, apply))
+  cycle.start({ fixed: true })
+  cycle.clock.update(0, 'summer', 0)
+  cycle.clock.update(.05, 'winter', 0)
+  cycle.frame(0)
+  assert.equal(cycle.clock.moving, true)
+  media.matches = true
+  cycle.frame(17)
+  assert.equal(cycle.clock.moving, false)
+  cycle.clock.playing = true
+  media.dispatchEvent(new Event('change'))
+  cycle.frame(34)
+  assert.equal(cycle.clock.playing, true)
+  assert.deepEqual(changes, [true])
+  media.matches = false
+  media.dispatchEvent(new Event('change'))
+  assert.deepEqual(changes, [true, false])
+  unbind()
+  media.matches = true
+  media.dispatchEvent(new Event('change'))
+  cycle.frame(51)
+  assert.deepEqual(changes, [true, false])
+  const stop = cycle.bindMotionPreference(media, apply)
+  unbind()
+  media.matches = false
+  cycle.frame(68)
+  assert.deepEqual(changes, [true, false, false])
+  stop()
+})

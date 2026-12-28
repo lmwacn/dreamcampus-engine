@@ -44,12 +44,55 @@ export function createPrimitives(T, emit) {
   return { cube, units, place, box, panel, ball, rod }
 }
 
+// 挤出轮廓的共线点会生成三顶点法线全为零的空面。投影取整后它偶尔能盖住
+// 一个采样点，法线归一化产生的 NaN 会沿倒影的 mipmap 和镜头高光扩散。
+function removeEmptyFaces(geo) {
+  const normal = geo.attributes.normal
+  const empty = []
+  for (let i = 0; i < normal.count; i += 3) {
+    let j = i
+    while (j < i + 3 && normal.getX(j) === 0 && normal.getY(j) === 0 && normal.getZ(j) === 0) j++
+    if (j === i + 3) empty.push(i)
+  }
+  if (!empty.length) return
+
+  // 只移动有效的连续区间。保留原有缓冲类型、归一化标记和各属性间的对应关系。
+  const buffers = new Set(Object.values(geo.attributes).map(a => a.isInterleavedBufferAttribute ? a.data : a))
+  for (const attr of buffers) {
+    const stride = attr.stride ?? attr.itemSize
+    let start = empty[0], write = start
+    for (const index of empty) {
+      if (index > start) attr.array.copyWithin(write * stride, start * stride, index * stride)
+      write += index - start
+      start = index + 3
+    }
+    attr.array.copyWithin(write * stride, start * stride)
+    attr.count -= empty.length * 3
+    attr.array = attr.array.subarray(0, attr.count * stride)
+  }
+  function offset(index) {
+    let result = index
+    for (const start of empty) {
+      if (start >= index) break
+      result -= Math.min(3, index - start)
+    }
+    return result
+  }
+  for (const range of [...geo.groups, geo.drawRange]) {
+    const end = offset(range.start + range.count)
+    range.start = offset(range.start)
+    range.count = end - range.start
+  }
+  geo.groups = geo.groups.filter(group => group.count > 0)
+}
+
 // 传入已经展开并设置好局部贴图坐标的独立几何。先转到房间，再转到世界，
 // 保留已有的顶点颜色和 UV，补齐合并网格必需的属性。
 export function prepareMerge(T, geo, tint, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, parent) {
   geo.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z))
   if (parent) geo.applyMatrix4(parent)
   if (!geo.attributes.normal) geo.computeVertexNormals()
+  if (geo.type === 'ExtrudeGeometry' && !geo.index) removeEmptyFaces(geo)
   const count = geo.attributes.position.count
   if (!geo.attributes.uv) geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(count * 2), 2))
   if (!geo.attributes.color) {

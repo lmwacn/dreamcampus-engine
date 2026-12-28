@@ -226,6 +226,16 @@ test('模板共用地平线与雨钟，铺地和草坪各自留雪，立面不�
   for (const material of [paving, lawn, facade]) material.dispose()
 })
 
+test('流畅档只延长正常眼高、常用焦距下的室外水面复用，贴地和长焦保留精度', () => {
+  const normal = groundMirrorReach(1.65)
+  const fast = zoom => groundMirrorReach(1.65, false, true, zoom)
+  assert.ok(fast(1) > .266 && fast(1) < .275)
+  assert.ok(fast(1.4) > normal && fast(1.4) < fast(1))
+  assert.equal(fast(1.5), normal)
+  assert.equal(groundMirrorReach(.75, false, true), groundMirrorReach(.75))
+  assert.equal(groundMirrorReach(1.65, true, true), groundMirrorReach(1.65, true))
+})
+
 test('流畅画质降低水面分辨率与静止时的风动刷新频率，拍照仍取当前帧', (t) => {
   const oldLocation = Object.getOwnPropertyDescriptor(globalThis, 'location')
   t.after(() => {
@@ -234,15 +244,31 @@ test('流畅画质降低水面分辨率与静止时的风动刷新频率，拍�
   })
   globalThis.location = new URL('https://school.test/?quality=performance')
   for (const small of [false, true]) {
-    const { size, capture, shots, pool, state, clock } = puddle(small)
+    const { lens, size, capture, shots, pool, state, clock } = puddle(small)
     size.set(3840, 2160)
     assert.equal(capture().image.width, small ? 384 : 560)
     clock.uniforms.campusWind.value = .51
+    lens.position.z -= .25
     capture()
     assert.equal(shots.length, 1)
-    state.instant = true
+    lens.position.z -= .03
     capture()
     assert.equal(shots.length, 2)
+    // 横移时近端角点移出缓存，即使还在 27 厘米内也必须重拍。
+    lens.position.x += .25
+    capture()
+    assert.equal(shots.length, 3)
+    state.instant = true
+    capture()
+    assert.equal(shots.length, 4)
+    state.instant = false
+    lens.zoom = 2
+    lens.updateProjectionMatrix()
+    pool.invalidate()
+    capture()
+    lens.position.z -= .23
+    capture()
+    assert.equal(shots.length, 6)
     pool.dispose()
   }
 })

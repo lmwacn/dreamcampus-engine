@@ -108,8 +108,8 @@ export function mountOutdoors(T, scene, { school, texture, panel, site, lighting
       invalidate()
     })
   }
-  on(reduced, 'change', () => {
-    if (reduced.matches) {
+  const releaseMotion = cycle.bindMotionPreference(reduced, (paused) => {
+    if (paused) {
       clock.finish()
       env.set(season, condition)
     }
@@ -138,6 +138,7 @@ export function mountOutdoors(T, scene, { school, texture, panel, site, lighting
     },
     dispose() {
       abort.abort()
+      releaseMotion()
       release()
       env.dispose()
       finish.dispose()

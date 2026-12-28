@@ -85,8 +85,14 @@ export function lowestVisibleHeight(lens, depth = lens.far) {
 }
 
 // 移动距离按眼睛离镜面的高度缩放。光滑室内地面保留更细的位移精度。
-export function groundMirrorReach(height, indoors = false) {
-  return indoors ? Math.min(.155, height * .082) : Math.min(.205, height * .124)
+export function groundMirrorReach(height, indoors = false, fast = false, zoom = 1) {
+  if (indoors) return Math.min(.155, height * .082)
+  const reach = Math.min(.205, height * .124)
+  if (!fast) return reach
+  // 流畅档的低分辨率水膜在正常步行时可复用约 27 厘米。低头贴近水面
+  // 或放大观察时，平滑收回额外距离，避免把刚露出的边缘拉长。
+  const extra = Math.max(0, Math.min(1, (height - 1) * 2, (1.5 - zoom) * 4))
+  return reach * (1 + .32 * extra)
 }
 
 // 每套反射颜色与深度单独保存。同一水平面的水膜和地砖可共享一套。
@@ -172,7 +178,7 @@ export function createGroundReflection(T, clock, small, mapping = createGroundPr
       axis: 'y', side: 1, position: level, cut: level + .012, state: phase,
       width: Math.max(1, Math.round(size.x * scale)) / margin,
       height: Math.max(1, Math.round(size.y * scale)) / margin, margin,
-      reach: groundMirrorReach(height), budget,
+      reach: groundMirrorReach(height, false, fast, lens.zoom), budget,
     }, (camera, buffer) => {
       // 同一套地材也会出现在反射相机中，取景期间解除本目标的深度采样。
       uniforms.reflectedDepth.value = null

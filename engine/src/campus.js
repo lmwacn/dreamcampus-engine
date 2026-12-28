@@ -45,7 +45,7 @@ export function createCampusCycle({ latitude, north, east, hour, maxStep } = {})
   const clock = createSkyClock({ latitude, north, east, hour })
   const movement = createFrameTimer(maxStep)
   const render = createRenderTimer()
-  let page, calendar
+  let page, calendar, syncMotion
   function suspend() {
     if (calendar) calendar.suspend()
     else clock.suspend()
@@ -79,6 +79,25 @@ export function createCampusCycle({ latitude, north, east, hour, maxStep } = {})
       clock.playing = pinned === undefined && !fixed && !reduced
       suspend()
     },
+    // 有的宿主先改变媒体查询结果，稍后才派发 change。用已有帧补查一次，
+    // 防止季节渐变停在半途，时钟却一直要求重绘。仅在偏好切换时响应，保留手动播放。
+    bindMotionPreference(media, change) {
+      if (syncMotion) throw new Error('该时钟已绑定动态偏好，请先解绑')
+      let last = media.matches
+      function sync() {
+        const reduced = media.matches
+        if (reduced === last) return
+        last = reduced
+        change(reduced)
+      }
+      media.addEventListener('change', sync)
+      syncMotion = sync
+      return () => {
+        if (syncMotion !== sync) return
+        media.removeEventListener('change', sync)
+        syncMotion = undefined
+      }
+    },
     bindVisibility(doc) {
       if (page) throw new Error('该时钟已绑定页面，请先解绑')
       doc.addEventListener('visibilitychange', suspend)
@@ -95,6 +114,7 @@ export function createCampusCycle({ latitude, north, east, hour, maxStep } = {})
     },
     // 地图通常同时暂停两项。打开时间面板可停走路、继续预览天色。
     frame(now, { active = true, time = active, motion = active } = {}) {
+      syncMotion?.()
       const visible = !page?.hidden
       if (!visible || (!motion && !time)) render.suspend()
       const dt = movement.step(now, visible && motion)
