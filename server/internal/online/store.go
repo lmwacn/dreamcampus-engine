@@ -105,7 +105,7 @@ func (s *Server) saveChat(school string, msg chat, now time.Time) error {
 	return err
 }
 
-const chatRetention = 7 * 24 * time.Hour
+const chatRetention = 180 * 24 * time.Hour
 
 func (s *Server) pruneChat(now time.Time) error {
 	_, err := s.db.Exec(`DELETE FROM chat_messages WHERE sent_at_ms <= ?`, now.Add(-chatRetention).UnixMilli())

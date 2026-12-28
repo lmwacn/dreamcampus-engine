@@ -63,7 +63,7 @@ export function createUI(options, online, events) {
         <button type="submit" class="co-primary">${icon('up')}</button>
       </form>
       <div class="co-error" role="alert"></div>
-      <small class="co-privacy">仅显示实时消息。调试记录保留 7 天，仅管理员可查。</small>
+      <small class="co-privacy">仅显示实时消息。</small>
     </dialog>`
   const $ = id => layer.querySelector('#co-' + id)
   const join = $('login'), chat = $('chat'), name = $('name')

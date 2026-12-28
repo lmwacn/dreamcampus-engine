@@ -7,6 +7,7 @@ import (
 )
 
 func TestChatLogPrivateAfterRestart(t *testing.T) {
+	const retention = 180 * 24 * time.Hour
 	path := filepath.Join(t.TempDir(), "campus.db")
 	f := serve(t, path)
 	_, guest := f.session(t, "north", nil)
@@ -19,7 +20,7 @@ func TestChatLogPrivateAfterRestart(t *testing.T) {
 		expect(t, c, "chat", nil)
 	}
 	end := time.Now().UnixMilli()
-	if err := f.saveChat("north", chat{Scope: "school", Text: "停机期间过期"}, time.Now().Add(-chatRetention)); err != nil {
+	if err := f.saveChat("north", chat{Scope: "school", Text: "停机期间过期"}, time.Now().Add(-retention)); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.Close(); err != nil {
@@ -58,11 +59,11 @@ func TestChatLogPrivateAfterRestart(t *testing.T) {
 		t.Fatal("禁止回放", msg)
 	}
 	count(3)
-	if err := restarted.pruneChat(time.UnixMilli(start).Add(chatRetention - time.Millisecond)); err != nil {
+	if err := restarted.pruneChat(time.UnixMilli(start).Add(retention - time.Millisecond)); err != nil {
 		t.Fatal(err)
 	}
 	count(3)
-	if err := restarted.pruneChat(time.UnixMilli(end).Add(chatRetention)); err != nil {
+	if err := restarted.pruneChat(time.UnixMilli(end).Add(retention)); err != nil {
 		t.Fatal(err)
 	}
 	count(1)

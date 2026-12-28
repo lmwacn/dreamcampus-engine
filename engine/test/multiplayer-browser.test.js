@@ -50,6 +50,7 @@ test('聊天范围、独立草稿、无历史、回显超时与重连', {skip}, 
   await page.clock.fastForward(7000)
   await expect(lines).toBeEmpty()
   await page.click('#co-talk')
+  await expect(page.locator('#co-chat .co-privacy')).toHaveText('仅显示实时消息。')
   await expect(near).toHaveAttribute('aria-pressed','true')
   await text.fill('附近草稿')
   await school.click()
