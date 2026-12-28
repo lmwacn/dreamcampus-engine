@@ -1,0 +1,8 @@
+---
+name: dreamcampus
+description: 在独立的造梦校园项目中建校、调整场景、按资料复刻校园和验收行走、机位及联机。
+---
+
+在有 `schools.json` 的项目根目录运行 `./dreamcampus info`，阅读返回的 `skill` 和 `guide` 文件。所有学校操作都在本项目根目录执行。Windows 用 `node scripts/dreamcampus.mjs` 代替 `./dreamcampus`。全项目共用根目录的 npm 引擎链接。引擎移动后可用 `DREAMCAMPUS_HOME` 指定新位置并执行 `./dreamcampus upgrade`。
+
+先运行 `./dreamcampus schools` 确认名单。修改已有学校前查 `knowledge`、`inspect` 和 `views`。只有明确需要新增学校时才运行 `./dreamcampus create ID "校名"`。修改后执行 `./dreamcampus verify ID`，打开截图核对，涉及联机时加 `--online`。不要把试验项目写进正式名单。

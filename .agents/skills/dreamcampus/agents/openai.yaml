@@ -1,0 +1,4 @@
+interface:
+  display_name: "造梦校园"
+  short_description: "按资料复刻校园，复用三维构件，实测通行与联机并逐机位核对画面"
+  default_prompt: "使用 $dreamcampus 在目标学校完成场景修改，检查通行，并用固定机位截图验收。"

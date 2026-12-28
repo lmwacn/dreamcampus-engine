@@ -1,0 +1,228 @@
+/* 后置于各校场景样式。地图画布、拍摄画布和联机弹窗保留各自的渲染逻辑。 */
+body[data-campus] {
+  --hud-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --hud-ink: #191b20;
+  --hud-muted: #59616e;
+  --hud-blue: #0069df;
+  --hud-tint: #e5f0ff;
+  --hud-field: #f1f3f6;
+  --hud-line: #dae0e8;
+  --hud-glass: #ffffffed;
+  --hud-shadow: 0 2px 10px #0b1a3014, 0 7px 24px #0b1a3012;
+  --accent: var(--hud-blue);
+  font-family: var(--hud-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 校名和地点贴在画面上。对比阴影在雪地、晴空和夜景中都要保留。 */
+#hud,
+#app.walk #shade {
+  background: linear-gradient(#09172a77, transparent 21%, transparent 72%, #06102866);
+}
+#hud header,
+#app .brand,
+#app .caption :is(h1, .meta),
+#hud :is(#address, #floorLabel) {
+  color: white;
+  text-shadow: 0 1px 4px #06162b8c, 0 3px 20px #07172d66;
+}
+#hud h1, #app .brand strong, #app .caption h1 {
+  font-family: var(--hud-font);
+  font-weight: 650;
+  letter-spacing: -.02em;
+}
+#hud h1 { font-size: clamp(22px, 3.1vw, 34px) }
+#hud .stamp { display: none }
+#hud header p, #app .brand small, #app .meta {
+  font-family: var(--hud-font);
+  letter-spacing: .02em;
+  color: white;
+}
+#hud header p { margin-left: 0 }
+#hud #address, #hud #address i:first-child { letter-spacing: 0; color: white }
+#hud #radar { border-color: #fffffff0; box-shadow: var(--hud-shadow) }
+
+/* 只让可交互控件和轻提示使用浅色毛玻璃，留出漫游视野。 */
+#hud .glass,
+#app :is(header, .actions, .stops, #climb) .glass,
+#app :is(#lens, #restore, #entry, #trip, #doorStart, #message),
+body[data-campus] #toast {
+  color: var(--hud-ink);
+  background: var(--hud-glass);
+  border-color: #ffffffab;
+  box-shadow: var(--hud-shadow);
+  -webkit-backdrop-filter: blur(15px) saturate(140%);
+  backdrop-filter: blur(15px) saturate(140%);
+}
+#app :is(#areas, #lens, .climate) button { color: inherit }
+#app #lens button + button { border-color: var(--hud-line) }
+#app .climate::before, #app .climate::after { background: #1a304226 }
+#app #trip i { background: var(--hud-blue) }
+#hud #sun b { font: 600 15px/1 var(--hud-font); font-variant-numeric: tabular-nums; letter-spacing: 0 }
+#hud #hints, #app #note { font-weight: 500; letter-spacing: 0 }
+#hud kbd, #app #entry kbd {
+  background: white;
+  color: var(--hud-ink);
+  border-color: var(--hud-line);
+  box-shadow: 0 1px 1px #00123017;
+}
+#hud #stick, #app #stick {
+  background: #ffffff45;
+  box-shadow: inset 0 1px 12px #11365820;
+  border-color: #ffffffad;
+}
+#app #stick i { background: #ffffffdb }
+#hud #interact { border-radius: 24px }
+
+/* 对话框和天气面板。拖动时钟时仍沿用学校原有的透明取景状态。 */
+body[data-campus] #modal, #app :is(#mapPanel, #picture, #guide), #hud #times {
+  color-scheme: light;
+  color: var(--hud-ink);
+  background: #fffffff7;
+  box-shadow: 0 14px 52px #0c1c3826, 0 2px 7px #1b30430d;
+  border-color: #ffffffc9;
+}
+#modal::backdrop, #app :is(#mapPanel, #picture)::backdrop { background: #111b2a55 }
+#modal h2, #app dialog h2 {
+  font-family: var(--hud-font);
+  font-weight: 650;
+  letter-spacing: -.02em;
+}
+#modal #close, #app .dismiss { background: var(--hud-field); color: var(--hud-muted); border: none }
+#hud #times {
+  width: min(327px, 100vw - var(--left) - var(--right));
+  border-radius: 22px;
+  padding: 12px;
+}
+#hud #times > div + div, #hud #times .sound, #app .preferences {
+  border-color: var(--hud-line);
+}
+#hud #times button { border-radius: 11px; color: var(--hud-ink) }
+#hud #times button[aria-pressed=true] { background: var(--hud-tint); color: var(--hud-blue); font-weight: 600 }
+#hud #times [data-quality-apply] { color: var(--hud-blue) }
+#hud #times #cycle:not([aria-pressed=true])::before { background: var(--hud-muted) }
+#hud #times :is(select, input), #app .preferences :is(select, input, #minute) {
+  accent-color: var(--hud-blue);
+  outline-color: var(--hud-blue);
+}
+#hud #times .quality select, #app .preferences select {
+  color-scheme: light;
+  color: var(--hud-ink);
+  background: var(--hud-field);
+  border-color: var(--hud-line);
+}
+#hud #times .campus-cycle, #app .preferences .campus-cycle {
+  display: flex;
+  flex: 0 0 100%;
+  gap: 3px;
+  padding: 3px;
+  background: #e9ebf0;
+  border-radius: 13px;
+}
+#hud #times .campus-cycle button, #app .preferences .campus-cycle button {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 38px;
+  border-radius: 10px;
+  color: var(--hud-ink);
+}
+#hud #times .campus-cycle button[aria-pressed=true],
+#app .preferences .campus-cycle button[aria-pressed=true],
+#modal :is(#mapSwitch, #mapTabs, #levels) button[aria-pressed=true] {
+  background: white;
+  box-shadow: 0 1px 4px #13203020;
+  color: var(--hud-blue);
+  font-weight: 600;
+}
+#app #guide:has(#minute:active) { background: transparent; box-shadow: none }
+#app #guide:has(#minute:active) .campus-cycle { visibility: hidden }
+
+/* 校园地图、楼层切换、房间搜索和留影。 */
+#modal #roomsPanel { --field: var(--hud-field); --line: var(--hud-line) }
+#modal :is(#mapSwitch, #mapTabs, #levels) { background: #e9ebf0 }
+#modal :is(#mapSwitch, #mapTabs, #levels) button { color: var(--hud-ink) }
+#modal :is(#schoolBlock, #mapMenu #roomSearch, #roomPickers select, #roomQuery),
+#app #search {
+  color-scheme: light;
+  background: #f7f8fa;
+  color: var(--hud-ink);
+  border-color: var(--hud-line);
+}
+#modal #roomPickers :is(option, optgroup) { color: var(--hud-ink); background: white }
+#modal #roomSearch::placeholder, #app #search::placeholder { color: #717986 }
+#modal :is(#points, #roomList, #searchHits, #visitActions) button,
+#modal :is(#trace, #album, #compare),
+#app :is(#stopsList, #levels, .quick) button {
+  background: var(--hud-field);
+  color: var(--hud-ink);
+  border-color: var(--hud-line);
+}
+#modal #points b, #app :is(#allBuildings, #guide a) { color: var(--hud-blue) }
+#modal :is(#roomList small, #roomsHint, #guide small, #estimated, #emptyRoom, #searchHits, #searchHits span, #points h3, #traceNote),
+#app :is(#mapCamp, #results small, #rooms small, #resolution, .sources) {
+  color: var(--hud-muted);
+  border-color: var(--hud-line);
+}
+#modal #roomColumn.canScroll::after { background: linear-gradient(transparent, #ffffffcd) }
+#modal #roomColumn.canScroll #roomCount::after { color: var(--hud-blue) }
+#modal #roomList { scrollbar-color: #b9c1cd transparent }
+#modal :is(#mapMenu, #roomList) button[aria-current],
+#modal #roomList button.activeRoom {
+  background: var(--hud-tint);
+  color: var(--hud-blue);
+  border-color: var(--hud-blue);
+}
+#hud #buttons button[aria-pressed=true],
+#app :is(#areas, #lens) button[aria-pressed=true],
+#app :is(#tour, #aerial, #picture #save, #levels button[aria-pressed=true], .quick #enterNow),
+#app .preferences [data-quality-apply],
+#modal :is(#save, #visitActions #enterRoom) {
+  color: white;
+  background: var(--hud-blue);
+  border-color: transparent;
+}
+body[data-campus] :is(#app, #hud, #modal) :is(button, a, input, select):focus-visible {
+  outline-color: var(--hud-blue);
+}
+@media (hover: hover) {
+  #app :is(header, #lens, #stopsList, #levels, #results, #rooms, .quick) button:enabled:hover:not([aria-pressed=true]),
+  #app :is(#where, #switch, #doorStart, .dismiss):hover,
+  #hud :is(.round, #sun, #interact):hover:not([aria-pressed=true]),
+  #hud #times button:hover:not([aria-pressed=true]),
+  #modal :is(#mapMenu, #roomList, #mapTabs) button:hover,
+  #modal :is(#close, #trace, #album, #compare):hover {
+    color: var(--hud-blue);
+    background: var(--hud-tint);
+  }
+  #app :is(#tour, #aerial, #picture #save, .quick #enterNow):hover,
+  #modal :is(#save, #visitActions #enterRoom):hover { color: white; background: #0058bf }
+}
+
+@media (max-width: 590px) {
+  #hud h1 { font-size: clamp(18px, 5vw, 24px) }
+  #hud header p { position: static; font-size: 11px; margin: 6px 0 0; gap: 5px }
+  #hud #sun b { font-size: 14px }
+}
+@media (max-width: 400px) and (min-height: 501px) {
+  /* 小屏顶部的联机栏与最右侧飞行按钮分行。 */
+  #hud:has(~ #campus-social:not([hidden])) #buttons { top: calc(var(--campus-tools-top) + 59px) }
+}
+@media (max-width: 360px) {
+  #hud #sun { min-width: 44px }
+  body[data-campus=qinghua] #sun i:first-child { display: none }
+}
+@media (max-width: 420px) and (min-height: 551px) and (max-height: 760px) {
+  /* 右侧镜头工具放在校区和互动栏下方，底部空出找楼入口。 */
+  #app.walk #lens { top: 188px; transform: none }
+  #app.walk #lens button { height: clamp(31px, (100dvh - 340px) / 7, 41px) }
+}
+@media (max-height: 300px) {
+  #app:not(.embedded) .stops { margin-right: 92px }
+}
+@media (max-height: 500px) {
+  #hud #times { padding: 7px }
+}
+@media (max-height: 500px) and (max-width: 600px) and (pointer: coarse) {
+  #hud #climb button { width: 48px; height: 48px }
+}

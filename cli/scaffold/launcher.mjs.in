@@ -1,0 +1,18 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const root = resolve(fileURLToPath(new URL('../', import.meta.url)))
+const spec = JSON.parse(readFileSync(join(root,'package.json'),'utf8')).dependencies?.['@dreamcampus/engine']
+const home = process.env.DREAMCAMPUS_HOME ? resolve(process.env.DREAMCAMPUS_HOME)
+  : spec?.startsWith('file:') ? resolve(root, spec.slice(5), '..') : null
+const cli = home && join(home, 'cli/dreamcampus.mjs')
+if (!cli || !existsSync(cli)) {
+  console.error('找不到造梦校园引擎。请核对根目录 package.json 的引擎路径，或设置 DREAMCAMPUS_HOME 后运行 ./dreamcampus upgrade。')
+  process.exitCode = 1
+} else if (process.argv[2] === '--engine-home') {
+  console.log(home)
+} else {
+  process.env.DREAMCAMPUS_PROJECT = root
+  await import(pathToFileURL(cli))
+}

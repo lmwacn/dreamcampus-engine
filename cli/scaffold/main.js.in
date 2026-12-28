@@ -1,0 +1,151 @@
+import { bindQuality, renderBudget, waitForGraphics } from '@dreamcampus/engine/quality'
+import { createCampusRenderer } from '@dreamcampus/engine/rendering'
+import * as T from 'three'
+import { createControls } from '@dreamcampus/engine/controls'
+import { mountOutdoors } from '@dreamcampus/engine/outdoors'
+import skyURL from '@dreamcampus/engine/sky.jpg'
+import school from './school.json'
+import { createMultiplayer } from '@dreamcampus/engine/multiplayer'
+import { Walker, resumeStop } from '@dreamcampus/engine/walker'
+import { buildCampus } from './campus.js'
+
+const $ = id => document.getElementById(id)
+const root = document.body, canvas = $('scene')
+$('school').textContent = document.title
+let dirty = true, timer
+const invalidate = () => { dirty = true }
+function notify(message) {
+  $('toast').textContent = message
+  $('toast').hidden = false
+  clearTimeout(timer)
+  timer = setTimeout(() => { $('toast').hidden = true }, 2400)
+}
+
+async function start() {
+  const small = matchMedia('(pointer:coarse)').matches
+  const budget = renderBudget(small)
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const renderer = new T.WebGLRenderer({ canvas })
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFSoftShadowMap
+  const camera = new T.PerspectiveCamera(60, 1, .07, 240)
+  function resize() {
+    renderer.setPixelRatio(budget.pixelRatio(innerWidth, innerHeight, devicePixelRatio))
+    renderer.setSize(innerWidth, innerHeight, false)
+    camera.aspect = innerWidth / innerHeight
+    // 竖屏也留出约 53° 横向视野，让在出生点错开站立的同学互相可见。
+    const portrait = T.MathUtils.radToDeg(2 * Math.atan(.5 / camera.aspect))
+    camera.fov = T.MathUtils.clamp(portrait, 60, 98)
+    camera.updateProjectionMatrix()
+    invalidate()
+  }
+  resize()
+  addEventListener('resize', resize)
+
+  const { scene, terrain, spawn, clearPath, roomForPlayer, site, update } = await buildCampus(decodeURIComponent(location.hash.slice(1)))
+  const texture = await new T.TextureLoader().loadAsync(skyURL)
+  await waitForGraphics(renderer)
+  const outdoors = mountOutdoors(T, scene, {
+    renderer, school, texture, site, update, panel: $('climate'), invalidate, lighting: { span: 84 },
+  })
+  const { cycle } = outdoors
+  const picture = createCampusRenderer(T, renderer, { small, budget })
+  let graphicsLost = false
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault()
+    graphicsLost = true
+    controls.clear()
+    cycle.suspend()
+    $('busy').textContent = '正在恢复刚才的画面…'
+    $('busy').hidden = false
+  })
+  canvas.addEventListener('webglcontextrestored', () => {
+    graphicsLost = false
+    picture.reset()
+    renderer.shadowMap.needsUpdate = true
+    invalidate()
+  })
+  const player = new Walker({ spawn, terrain, followFloor: true })
+  const getPlayer = () => player
+  const getRoom = () => roomForPlayer(player)
+  const isActive = () => !graphicsLost && !document.hidden
+  function setZoom(zoom) {
+    camera.zoom = zoom
+    camera.updateProjectionMatrix()
+  }
+  function reset() {
+    controls.clear()
+    player.go(spawn)
+    setZoom(1)
+    controls.syncFlight()
+    social.travel({ spread: true })
+    $('toast').hidden = true
+    canvas.focus()
+  }
+  const controls = createControls({
+    root, canvas, getPlayer, canMove: isActive, invalidate, notify, actions: { reset },
+    hint: $('look'), verticalHint: $('vertical'), stick: $('stick'), fly: $('fly'), up: $('up'), down: $('down'),
+    getZoom: () => camera.zoom, setZoom,
+    onFlightChange(flying, label) { $('fly').textContent = label },
+  })
+  controls.syncFlight()
+  $('reset').onclick = reset
+  const panel = $('climate')
+  bindQuality(canvas, panel, cycle.clock, () => ({
+    season: $('season').value, condition: $('weather').value,
+  }))
+  panel.addEventListener('toggle', () => {
+    if (panel.open) {
+      controls.clear()
+      controls.look.release()
+    }
+    controls.look.sync()
+  })
+  panel.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      panel.open = false
+      panel.querySelector('summary').focus()
+    }
+  })
+  canvas.addEventListener('pointerdown', () => { panel.open = false })
+
+  // 学校只提供场景、玩家、视线与落点校验。昵称界面、聊天、动作和同步都由引擎管理。
+  const social = createMultiplayer(T, {
+    school: root.dataset.school, title: document.title, root, canvas, controls, scene,
+    getPlayer, getRoom, clearPath, isActive, visible: () => true, notify, invalidate,
+    restore: location.hash ? undefined : saved => {
+      const stop = resumeStop(player, saved, roomForPlayer)
+      if (!stop) return false
+      player.go(stop)
+      controls.syncFlight()
+      return true
+    },
+  })
+
+  renderer.setAnimationLoop(now => {
+    if (graphicsLost) return
+    const { dt } = cycle.frame(now)
+    controls.tick(dt)
+    social.tick(now)
+    camera.position.set(player.x, player.y + player.bob, player.z)
+    camera.rotation.set(player.pitch, -player.yaw, 0, 'YXZ')
+    social.applyCamera(camera)
+    if (!outdoors.prepare(camera, now, dirty, player.flying, social.closeActor)) return
+    picture.render(scene, camera, cycle.clock, reduced.matches, outdoors.env.climate.cloud)
+    $('busy').hidden = true
+    dirty = false
+  })
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) return
+    renderer.setAnimationLoop(null)
+    picture.dispose()
+    outdoors.dispose()
+    texture.dispose()
+    social.dispose()
+    renderer.dispose()
+  })
+}
+start().catch(error => {
+  $('busy').textContent = '无法启动校园。' + error.message
+  console.error(error)
+})

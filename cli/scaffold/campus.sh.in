@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH='' cd -P "$(dirname "$0")" && pwd)
+home=$(node "$root/scripts/dreamcampus.mjs" --engine-home)
+export DREAMCAMPUS_PROJECT="$root"
+exec "$home/campus.sh" "$@"

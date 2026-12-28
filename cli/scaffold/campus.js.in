@@ -1,0 +1,16 @@
+import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { buildCampusPlan } from '@dreamcampus/engine/construction'
+import { loadHandwritingFonts } from '@dreamcampus/engine/primitives'
+import { prepareCampusModels } from '@dreamcampus/engine/models'
+import plan from './campus.plan.json' with { type: 'json' }
+import files from './plan-files.js'
+
+export async function buildCampus(view = '') {
+  const geometryOnly = typeof document === 'undefined'
+  const [models] = await Promise.all([
+    prepareCampusModels(T, GLTFLoader, plan, files, { geometryOnly }),
+    !geometryOnly && plan.objects.some(item => item.kind === 'building') && loadHandwritingFonts(),
+  ])
+  return buildCampusPlan(T, plan, { view, models })
+}

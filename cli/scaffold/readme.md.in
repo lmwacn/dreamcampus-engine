@@ -1,0 +1,16 @@
+# 校园项目
+
+运行 `./dreamcampus info` 确认引擎位置和开发说明。Windows 使用 `node scripts/dreamcampus.mjs`。首次使用时，按需执行下面的建校命令。
+
+```sh
+./dreamcampus schools
+./dreamcampus create shiyan "实验中学"
+./dreamcampus verify shiyan --view spawn
+./campus.sh -school shiyan
+```
+
+新学校只有空场地和出生点。在 `schools/shiyan/src/campus.plan.json` 添加需要的构件，重新验收并打开 `schools/shiyan/dist/index.html`。
+
+展开时间菜单即可设置画质。日常使用自然档，性能受限时选流畅，桌面近景可试精细。固定档位复拍可在 `verify` 命令末尾加 `--quality natural`、`--quality performance` 或 `--quality high`。
+
+所有学校从项目根目录的 `@dreamcampus/engine` 加载同一份引擎源码。提交项目的 `package.json` 和 `package-lock.json`，不用复制引擎。换机器后保持两个仓库的相对位置，在项目根目录运行一次 `npm ci`。需要更换路径或更新版本时，设置 `DREAMCAMPUS_HOME` 并执行 `./dreamcampus upgrade`，复核锁文件后验收。引擎源码改变后需重新构建，已生成的独立 HTML 不受影响。

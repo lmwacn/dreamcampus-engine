@@ -1,0 +1,83 @@
+/* 加载框保留原页面的状态节点，联机版和独立版共用首屏。 */
+body [role="status"].dc-arrival {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 20px;
+  color: #191b20;
+  background: #fff;
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: normal;
+  text-align: center;
+  text-shadow: none;
+}
+.dc-arrival[hidden], .dc-arrival [hidden], .dc-arrival[data-failed] progress { display:none!important }
+.dc-arrival > strong {font-size:clamp(20px, 3vw, 28px);line-height:1.3}
+.dc-arrival > small {order:4;color:#6b7280;font-size:12px;margin-top:12px}
+.dc-cover {
+  order:-1;
+  width:min(100%,420px);
+  aspect-ratio:1.9;
+  max-height:32dvh;
+  margin-bottom:10px;
+  background:#ecf2f9 center 46%/cover;
+  border-radius:22px;
+  animation:dc-focus .65s ease-out;
+}
+@keyframes dc-focus {from{opacity:.4;transform:scale(.96)}}
+.dc-track {width:min(100%,420px);position:relative;margin-top:25px}
+.dc-info {display:flex;justify-content:space-between;gap:10px;color:#606978;font-size:14px;margin-top:12px;text-align:left}
+.dc-info b {color:#0069e0;font-variant-numeric:tabular-nums}
+.dc-plane {position:absolute;top:-30px;transform:translateX(-50%) rotate(20deg);transition:left .24s}
+.dc-plane svg {display:block;animation:dc-flight .9s infinite ease-in-out alternate}
+@keyframes dc-flight {to{transform:translate(0,-4px) rotate(7deg)}}
+.dc-track progress {
+  display:block;
+  width:100%;
+  height:6px;
+  appearance:none;
+  border:0 solid;
+  background:#e2e8f0;
+  border-radius:9px;
+  overflow:clip;
+  container-type:inline-size;
+  --duration:1.6s;
+}
+.dc-track progress::-webkit-progress-bar {background:transparent}
+.dc-track progress::-webkit-progress-value {
+  background:#0071e8;
+  border-radius:9px;
+  animation:var(--sweep,revert-rule);
+}
+.dc-track progress::-moz-progress-bar {
+  background:#0071e8;
+  border-radius:9px;
+  animation:var(--sweep,revert-rule);
+}
+.dc-track progress:indeterminate {--sweep:dc-sweep var(--duration) infinite linear}
+@keyframes dc-sweep {
+  from,to {inline-size:30%;margin-right:auto}
+  from {translate:-100%}
+  to {translate:100cqi}
+}
+.dc-delay {margin:0;color:#555e6e;font-size:14px}
+.dc-arrival[data-failed] .dc-info {justify-content:center;text-align:center;color:#ad3221}
+.dc-arrival[data-failed] .dc-track {margin-top:0}
+.dc-arrival .dc-retry {font:inherit;cursor:pointer;padding:11px 22px;border-radius:25px;background:#0069df;color:#fff;border:0}
+@media (prefers-reduced-motion:reduce) {
+  .dc-plane svg,.dc-cover {animation:none}
+  .dc-plane {transition:none}
+  .dc-track progress {--duration:10s}
+}
+@media (max-height:480px) {
+  .dc-arrival .dc-cover {display:none}
+  body [role="status"].dc-arrival {gap:6px;justify-content:safe center}
+  .dc-arrival small {margin-top:0}
+}

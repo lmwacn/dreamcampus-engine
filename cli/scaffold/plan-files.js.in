@@ -1,0 +1,5 @@
+// 只由 Node 场景测试执行。浏览器构建改由 embedCampusModels 内嵌同一批文件。
+import { fileURLToPath } from 'node:url'
+import { readModelFiles } from '@dreamcampus/engine/plan-assets'
+import plan from './campus.plan.json' with { type: 'json' }
+export default readModelFiles(fileURLToPath(new URL('./', import.meta.url)), plan)

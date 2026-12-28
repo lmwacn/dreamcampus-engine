@@ -1,0 +1,26 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Walker, resumeStop } from '@dreamcampus/engine/walker'
+import { buildCampus } from '../src/campus.js'
+
+test('起点可站立，玩家和存档使用同一场景与脚底坐标', async () => {
+  const { scene, terrain, spawn, clearPath, roomForPlayer } = await buildCampus()
+  const player = new Walker({ terrain, spawn })
+  const { x, z, foot, yaw, pitch, flying } = player
+  assert.ok(Math.abs(x) <= 8192 && Math.abs(z) <= 8192 && Math.abs(player.y - player.eye) <= 512,
+    '请用校园局部坐标，X 和 Z 的绝对值不超过 8192 米，脚底 Y 的绝对值不超过 512 米')
+  assert.ok(scene.isScene && scene.children.length)
+  assert.ok(terrain.contains(x, z, player))
+  assert.equal(player.blocked(x, z, foot), false)
+  assert.equal(clearPath(player, { x, y: player.y + .1, z }), true)
+  const room = roomForPlayer(player)
+  assert.ok(room.length <= 120)
+  assert.match(room, /^[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)*$/)
+  assert.ok(!room.split('/').some(part => part === '.' || part === '..'))
+  const saved = { scene: room, x, y: player.y - player.eye, z, yaw, pitch, flying }
+  const stop = resumeStop(player, saved, roomForPlayer)
+  assert.ok(stop, '请检查起点的地形、楼层和净空')
+  player.go(stop)
+  assert.equal(player.foot, foot)
+  assert.equal(roomForPlayer(player), room)
+})

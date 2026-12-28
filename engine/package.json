@@ -1,0 +1,62 @@
+{
+  "name": "@dreamcampus/engine",
+  "version": "0.22.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "造梦校园引擎（DreamCampus Engine）提供漫游操作、多人联机、双视角、光照、季节天气与环境音",
+  "files": [
+    "src",
+    "docs",
+    "school.schema.json",
+    "scripts/check-time.mjs",
+    "scripts/audit-surfaces.mjs",
+    "scripts/profile-meter.mjs",
+    "scripts/profile-passes.mjs",
+    "scripts/profile-render.mjs"
+  ],
+  "exports": {
+    "./school.schema.json": "./school.schema.json",
+    "./outdoors": "./src/outdoors.js",
+    "./campus": "./src/campus.js",
+    "./campus-page": "./src/campus-page.js",
+    "./sky.jpg": "./src/sky.jpg",
+    "./multiplayer": "./src/multiplayer/index.js",
+    "./timing": "./src/timing.js",
+    "./sky": "./src/sky.js",
+    "./environment": "./src/environment.js",
+    "./pointer": "./src/pointer.js",
+    "./controls": "./src/controls.js",
+    "./walker": "./src/walker.js",
+    "./photometry": "./src/photometry.js",
+    "./depth": "./src/depth.js",
+    "./surfaces": "./src/surfaces.js",
+    "./audit-surfaces": "./scripts/audit-surfaces.mjs",
+    "./overlay": "./src/overlay.js",
+    "./shadowStability": "./src/shadowStability.js",
+    "./acoustics": "./src/acoustics.js",
+    "./canopy": "./src/canopy.js",
+    "./stairProbe": "./src/stairProbe.js",
+    "./primitives": "./src/primitives.js",
+    "./models": "./src/models.js",
+    "./construction": "./src/construction.js",
+    "./plan-assets": "./src/planAssets.js",
+    "./quality": "./src/quality.js",
+    "./atmosphere": "./src/atmosphere.js",
+    "./finishes": "./src/finishes.js",
+    "./glazing": "./src/glazing.js",
+    "./groundWeather": "./src/groundWeather.js",
+    "./optics": "./src/optics.js",
+    "./screenLight": "./src/screenLight.js",
+    "./roomLight": "./src/roomLight.js",
+    "./rendering": "./src/rendering.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "acorn": "8.19.2",
+    "three": "0.180.0"
+  }
+}

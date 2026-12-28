@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "校园环境",
+  "type": "object",
+  "required": ["latitude", "north", "hour", "season", "condition"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": {
+      "description": "可选的校名。联机入口使用项目的网页标题和学校名单。",
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "latitude": {
+      "description": "学校纬度（度）。北纬为正，南纬为负。",
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90
+    },
+    "north": {
+      "description": "模型北向（度）。从 −Z 朝 +X 顺时针计算。",
+      "type": "number",
+      "examples": [0, 28, 90]
+    },
+    "east": {
+      "description": "普通模型为 1，镜像模型为 −1。",
+      "enum": [1, -1],
+      "default": 1
+    },
+    "hour": {
+      "description": "初始太阳时，按小时填写。7.4 为 07:24，14.5 为 14:30。",
+      "type": "number",
+      "minimum": 0,
+      "exclusiveMaximum": 24,
+      "examples": [7.4, 14.5]
+    },
+    "season": {
+      "description": "当地的春、夏、秋、冬，与天气分开选择。",
+      "enum": ["spring", "summer", "autumn", "winter"]
+    },
+    "condition": {
+      "description": "晴天、阴天、下雨、下雪或雨后。地面潮湿不代表场地有水塘。",
+      "enum": ["sunny", "cloudy", "rain", "snow", "after"]
+    }
+  }
+}

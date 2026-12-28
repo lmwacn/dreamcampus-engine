@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><meta name="theme-color" content="#ffffff"><title>造梦校园 · 多人校园漫游</title>
+<style>
+:root{--blue:#0069e0;--ink:#191b20;--mist:#f5f6f8;--sub:#626874;--line:#e4e6ea;--lift:0 14px 52px #0c1c381f,0 2px 7px #1b30430a;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft YaHei",sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mist);-webkit-font-smoothing:antialiased}
+button,input{color:inherit;font:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background .25s,transform .2s,color .2s}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.44;cursor:default}
+button,.school{-webkit-tap-highlight-color:transparent}
+button:focus-visible,.school:focus-visible{outline:none}
+input:focus-visible{outline:none;border-color:var(--blue);background:white}
+svg{display:block;flex:none}
+.i{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+h1,h2,h3,p,figure{margin:0}
+h2{font-size:23px;font-weight:680;line-height:1.3}
+h3{font-size:17px}
+img{display:block;object-fit:cover}
+[hidden]{display:none!important}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.grow{flex:1}
+.solid{min-height:46px;background:var(--blue);color:white;border-radius:25px;font-weight:580;font-size:15px;padding:0 23px}
+.solid:is(:hover,:focus-visible){background:#004da3}
+.round{border-radius:50%;width:35px;height:35px;background:#eef0f3;color:#575d66;flex:none}
+.round:hover{background:#e1e4e9}
+.round:focus-visible,.nav button:focus-visible .face{background:var(--blue);color:white}
+.round .i{width:18px;height:18px;stroke-width:2.1}
+.note{color:var(--sub);font-size:14px;line-height:1.65}
+.stack{display:flex;flex-direction:column;gap:16px}
+.field{display:block;font-size:14px;font-weight:550}
+.input{margin-top:7px;display:block;min-width:0;width:100%;border:1px solid #dfe2e8;border-radius:13px;padding:11px 13px;background:#f7f8fa;font-size:16px;font-weight:400}
+.wrap{width:min(1120px,89vw);margin-inline:auto}
+.top{background:#fffc;border-bottom:1px solid #1018270d}
+.nav{height:72px;gap:26px}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.5px;gap:10px}
+.brand svg{width:36px;height:36px}
+.nav button{font-size:14px;font-weight:520;min-height:42px}
+.nav button:is(:hover,:focus-visible){color:var(--blue)}
+#guideButton:focus-visible{text-decoration:underline;text-underline-offset:5px}
+.face{width:32px;height:32px;display:grid;place-items:center;background:#e6f1ff;color:#0770e3;border-radius:50%;font-weight:650;font-size:15px}
+.down{width:14px;height:14px}
+.divline{width:1px;height:19px;background:#dedfe2}
+.hero{position:relative;display:flex;align-items:center;min-height:clamp(195px,28vh,292px);gap:18px}
+.intro{position:relative;z-index:1;flex:none}
+.intro h1{font-size:clamp(42px,4.1vw,62px);line-height:1.2;letter-spacing:-.04em;font-weight:710}
+.intro p{font-size:clamp(16px,1.32vw,19px);color:var(--sub);margin-top:14px}
+.campusArt{width:min(54%,580px);max-height:78%;position:absolute;right:0;bottom:11%;overflow:visible;pointer-events:none}
+.schools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px)}
+.school{display:block;background:white;min-width:0;border-radius:24px;box-shadow:0 6px 23px #1728460a,0 1px 3px #0f2e4509;text-align:left;overflow:hidden;transition:box-shadow .3s,transform .36s cubic-bezier(.2,.75,.4,1);width:100%}
+.school figure{position:relative;aspect-ratio:1.28;overflow:hidden}
+.school img{width:100%;height:100%;transition:transform .6s}
+.online{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:520}
+.online:before{content:"";width:7px;height:7px;background:#0073ef;border-radius:100%}
+.school .online{position:absolute;top:16px;left:16px;padding:6px 12px;border-radius:30px;color:#171a21;background:#fffffff0;backdrop-filter:blur(16px);box-shadow:0 2px 10px #0a24590a}
+.details{padding:clamp(17px,1.85vw,25px) clamp(16px,1.68vw,23px) clamp(20px,2vw,27px);gap:4px}
+.school h2{font-size:clamp(17px,1.63vw,22px);letter-spacing:-.035em;overflow-wrap:anywhere}
+.location{font-size:14px;margin-top:8px;color:var(--sub);gap:4px}
+.location .i{width:15px;height:15px}
+.go{flex:none;background:#0071e8;width:41px;height:41px;color:white;border-radius:50%;display:grid;place-items:center}
+.go svg{width:22px;height:22px;stroke-width:2.1;transition:transform .24s}
+@media(hover:hover){.school:hover{box-shadow:0 13px 35px #1c314917;transform:translateY(-4px)}
+.school:hover img{transform:scale(1.035)}
+.school:hover .go svg{transform:translateX(2px)}}
+
+dialog{padding:0;border:0;width:min(430px,calc(100vw - 32px));border-radius:26px;max-height:calc(100dvh - 50px);background:#fff;color:var(--ink);box-shadow:var(--lift);overscroll-behavior:contain}
+dialog[open]{animation:show .21s ease-out}
+dialog::backdrop{background:#111b2a52;backdrop-filter:blur(6px)}
+#guide{width:min(490px,calc(100vw - 32px))}
+@keyframes show{from{opacity:.2;transform:translateY(12px)}}
+.inside{padding:22px 24px 24px}
+.heading{margin-bottom:20px}
+.how{align-items:flex-start;gap:16px}
+.how>.i{color:var(--blue);width:23px;height:23px;margin-top:3px}
+.how p{margin-top:4px}
+.how h3{font-size:16px}
+@media(max-width:1020px){.wrap{width:92vw}
+.hero{min-height:195px}
+.campusArt{width:52%}
+.schools{gap:15px}
+.school{border-radius:20px}
+.details{padding:18px 14px}
+.go{width:33px;height:33px}
+.go svg{width:18px;height:18px}
+.school h2{font-size:1.77vw}
+.location{font-size:13px}}
+@media(max-width:760px){.wrap{width:min(89vw,490px)}
+.nav{height:62px;gap:14px}
+.brand{font-size:18px;gap:7px}
+.brand svg{width:31px;height:31px}
+.nav button{font-size:13px}
+.nav button>.i{width:18px}
+.profileText,.nav .down,.nav .divline{display:none}
+.intro h1{font-size:36px}
+.intro p{font-size:14px;margin-top:11px}
+.hero{min-height:153px;align-items:flex-end;padding:34px 0 24px}
+.campusArt{width:54%;bottom:48%;right:1%;max-height:82px}
+.schools{grid-template-columns:1fr;gap:22px}
+.school figure{aspect-ratio:1.77}
+.school img{object-position:50% 43%}
+.school h2{font-size:20px}
+.go{width:40px;height:40px}
+.go .i{width:21px;height:21px}
+.details{padding:17px 20px 20px}
+.location{margin-top:5px}
+.hero .campusArt{max-width:calc(100% - 145px)}}
+@media(max-width:355px){.nav{gap:8px}
+.intro h1{font-size:31px}
+.intro p{font-size:13px}
+.school h2{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+
+.school{text-decoration:none;color:inherit}
+.school:focus-visible{background:#e4f0ff;box-shadow:0 8px 28px #0071ef25}
+.school:focus-visible h2{color:var(--blue)}
+
+.school figure>svg{width:100%;height:100%;background:#e8f3ff;padding:20%}
+.online:not([data-ready])::before{background:#78818b}
+.profileText{max-width:12em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(min-width:761px){
+.schools[data-count="1"]{grid-template-columns:1fr}
+.schools[data-count="1"] figure{aspect-ratio:2.9}
+.schools[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.schools[data-count="2"] figure{aspect-ratio:1.8}
+}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="paper" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#45b8ff"/><stop offset="1" stop-color="#0062de"/></linearGradient>
+<symbol id="plane" viewBox="0 0 60 56"><path d="M3 25 Q0 23 4 21 L54 2 Q59 0 57 5 L44 51 Q43 55 39 52 L24 39 L15 48 L15 32Z" fill="url(#paper)"/><path d="M15 32 54 5 20 36 15 48" fill="#bbdeff"/><path d="M20 36 15 48 25 40" fill="#0053b5"/><path d="M20 36 54 5 30 35 43 53 40 53Z" opacity=".16" fill="#004bc5"/></symbol>
+<g id="tree" stroke="#76abeb" stroke-width="1.55" fill="#e7f2ff" stroke-linejoin="round" stroke-linecap="round"><path d="M-2 -14 C-26 -10 -27 -41 -16 -45 C-16 -73 5 -78 12 -59 Q19 -55 16 -44 C33 -30 18 -9 -2 -14Z"/><path d="M0 0v-52m0 19 10-9M0-24l-11-11" fill="none"/></g>
+<g id="tree2" fill="#d2e7ff" stroke="#659fe7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M0-9C-26-6-25-28-18-31 Q-15-47 0-45 Q16-47 19-32 C28-22 18-6 0-9Z"/><path d="M0 0v-31m0 17 9-9m-9 2-6-6" fill="none"/></g>
+<g id="win" fill="#c8e2ff" stroke="#7fafec" stroke-width="1.2"><path d="M0 0h12v13H0zM6 .5V13M0 5h12"/></g>
+<g id="row"><use href="#win"/><use href="#win" x="22"/><use href="#win" x="44"/><use href="#win" x="66"/></g>
+<g id="block" fill="#edf5ff" stroke="#72a6e9" stroke-linejoin="round" stroke-width="1.55">
+<path d="M0 10h106v74H0z"/><path d="M-4 9 4 0h99l7 9z" fill="#b1d5ff"/>
+<path d="M0 34h106M0 57h106"/><use href="#row" x="14" y="15"/><use href="#row" x="14" y="39"/><use href="#row" x="14" y="62"/></g>
+</defs></svg>
+<main id="home">
+<div class="top"><div class="wrap row nav"><div class="brand row"><svg viewBox="0 0 60 56" aria-hidden="true"><use href="#plane"/></svg>造梦校园</div><div class="grow"></div><button id="guideButton"><svg aria-hidden="true" class="i book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>漫游指南</button><span class="divline"></span><button id="profileButton" aria-label="修改昵称"><span class="face" id="avatar">我</span><span class="profileText" id="userName">设置昵称</span><svg aria-hidden="true" class="i down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
+<div class="wrap">
+<section class="hero">
+<div class="intro"><h1>选择学校</h1><p>重回熟悉的校园，和同学在老地方见。</p></div>
+<svg class="campusArt" aria-hidden="true" viewBox="0 0 650 195" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g stroke="#c2dcfb" stroke-width="1.5"><path d="M93 97h65q0-10-13-10c-5-22-35-23-40-4q-14 1-12 14ZM526 57h67q0-10-13-10c-5-20-33-23-40-3q-14 0-14 13Z" fill="#fcfdff"/><path d="M511 63h33m-394 41h18M274 47h40m-28 6h10M48 142h45M100 142h10"/></g>
+<g fill="#e8f2ff"><path d="M175 172v-40h24v-19h18v-9h24v69m240-1v-49h17V97h15v-7h37v55h13v-30h20v-11h12v68"/><circle cx="166" cy="149" r="22"/><circle cx="202" cy="148" r="32"/><circle cx="590" cy="149" r="21"/></g>
+<g stroke="#7baced" stroke-width="2"><path d="M21 111c95 83 248 9 188-37-35-28-59 80 41 11 25-17 38-41 55-55" stroke-dasharray="5 7"/><path d="M451 51q8-2 12 4 4-9 13-10M481 67q6-4 11 2 2-6 9-7M155 47q8-2 11 3 5-9 12-8"/></g>
+<use href="#plane" x="298" y="1" width="45" height="42" transform="rotate(-6 320 22)"/>
+<g stroke="#6fa7ec" stroke-width="1.6">
+<path d="M237 173V85h49V64h35v109M433 171V67h47v20h48v84" fill="#e0efff" opacity=".7"/>
+<use href="#block" x="244" y="89"/><use href="#block" x="419" y="89"/>
+<path d="M339 173V66h91v107Z" fill="#f8fcff"/><path d="M331 68h106l-53-30z" fill="#d0e7ff"/><path d="M345 64h78l-39-21z" fill="#f5faff"/>
+<path d="M384 37V7m1 3c10-7 20 8 31 1v17c-15 6-18-6-31-2z" fill="#87bcff"/>
+<path d="M339 74h91m-91 39h91m-91 6h91"/><circle cx="384" cy="92" r="14" fill="#e2f0ff"/><path d="M384 82v10l6 3" stroke-width="2"/>
+<path d="M350 80v26m6-26v26m54-26v26m6-26v26"/><path d="M330 173v-5h108v5M334 167v-5h100v5m-95-5v-5h91v5" fill="#e9f4ff"/><path d="M367 157v-14a17 17 0 0 1 34 0v14z" fill="#a8cffb"/><path d="M384 127v30m-17-14h34m-50 14v-38m6 38v-38m55 38v-38m6 38v-38"/>
+<use href="#tree" x="233" y="173"/><use href="#tree2" x="262" y="173"/><use href="#tree2" x="194" y="173"/><use href="#tree" transform="translate(541 173) scale(1.13)"/><use href="#tree2" x="510" y="173"/><use href="#tree2" x="574" y="173"/>
+<path d="M133 173h495m-518 0h11m253 7h20m-45 9h71M154 180h78m283 0h76M308 172v-46m-4 0h8l2-12h-12Zm-4-12 8-6 8 6zM462 172v-46m-4 0h8l2-12h-12Zm-4-12 8-6 8 6z" fill="#e6f3ff"/>
+<path fill="#c9e4ff" d="M144 173q0-14 13-12 7-17 19-1 16-4 17 13zm413 0q1-12 13-13 10-20 25-5 15-5 18 18zm-304 0q0-13 14-10 6-12 16-3 10-4 14 13zm213 0q0-11 9-10 8-16 19-1 13-3 15 11z"/>
+</g></svg></section>
+<section aria-label="选择学校" class="schools" data-count="{{len .}}">
+{{range .}}
+<a class="school" href="/{{.ID}}/">
+  <figure>
+    {{if .Cover}}<img src="{{.CoverURL}}" alt="{{.CoverAlt}}">
+    {{else}}<svg aria-hidden="true" viewBox="0 0 60 56"><use href="#plane"/></svg>{{end}}
+    <span class="online" data-school="{{.ID}}">查询在线人数…</span>
+  </figure>
+  <div class="row between details">
+    <div><h2>{{.Name}}</h2>
+    {{if .CoverAlt}}<p class="location row"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M20 10c0 5-6 10-8 12-2-2-8-7-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>{{.CoverAlt}}</p>{{end}}</div>
+    <span class="go"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span>
+  </div>
+</a>
+{{end}}
+</section>
+</div></main>
+<dialog id="guide" aria-labelledby="guideTitle" closedby="any">
+<div class="inside">
+<form method="dialog" class="heading row between"><h2 id="guideTitle">漫游指南</h2><button class="round" aria-label="关闭"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form>
+<div class="stack">
+<div class="row how"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M2 5 9 2l6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg><div><h3>在校园里走走</h3><p class="note">用方向键、WASD 或触屏摇杆移动。按 M 打开地图，点选想去的地点。</p></div></div>
+<div class="row how"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M21.8 11.2c0 5.4-4.9 9.2-10.1 9.2-1.3 0-2.4-.2-3.6-.6L3 21.5l1.4-4.9a8.6 8.6 0 0 1-2.2-5.4c0-5 4.4-8.9 9.8-8.9s9.8 3.9 9.8 8.9Z"/><path d="M8 11.4h.1m3.8 0h.1m3.8 0h.1" stroke-width="2.6"/></svg><div><h3>附近或全校</h3><p class="note">按 Enter 或点聊天按钮。附近发给同一场景 100 米内的同学，全校可跨校区和楼层。只显示实时消息，调试记录保留 7 天，仅管理员可查。</p></div></div>
+<div class="row how"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><rect x="5" y="3" width="17" height="15" rx="3"/><path d="m6 15 4-4 3 3 4-5 5 6M2 7v11q0 3 3 3h13"/><circle cx="11" cy="7.5" r="1"/></svg><div><h3>添加实景照片</h3><p class="note">联机时，走到拍摄地点，点实景照片标记位置。照片默认仅供建模参考，可申请审核后公开。</p></div></div>
+<div class="row how"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 1v2.3M12 20.7V23M1 12h2.3M20.7 12H23M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg><div><h3>校园时光</h3><p class="note">同校共享昼夜、四季和天气。12 分钟一天，每天清晨 6 点换季。手动调整只影响自己的画面。</p></div></div>
+</div></div>
+</dialog>
+<dialog id="profile" aria-labelledby="nameTitle" closedby="any">
+<div class="inside">
+<form method="dialog" class="heading row between"><h2 id="nameTitle">你的昵称</h2><button class="round" aria-label="关闭"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form>
+<form id="nicknameForm" class="stack">
+<label class="field">进入学校时使用的昵称<input id="name" class="input" maxlength="24" required autocomplete="nickname" placeholder="输入 1 至 12 个字" autofocus></label>
+<p id="nameError" role="alert" hidden></p>
+<button class="solid">完成</button>
+</form></div>
+</dialog>
+<script>
+const $ = id => document.getElementById(id)
+const key = 'dreamcampus.nickname'
+function updateProfile() {
+  let name
+  try {
+    name = sessionStorage.getItem(key)
+  } catch (error) {
+    console.warn('浏览器不允许读取大厅昵称',error)
+    $('profileButton').hidden = true
+    return
+  }
+  $('name').value = name || ''
+  $('avatar').textContent = name ? [...name][0] : '我'
+  $('userName').textContent = name || '设置昵称'
+}
+$('guideButton').onclick = () => $('guide').showModal()
+$('profileButton').onclick = () => {
+  updateProfile()
+  $('nameError').hidden = true
+  $('profile').showModal()
+  $('name').select()
+}
+$('nicknameForm').onsubmit = event => {
+  event.preventDefault()
+  const name = $('name').value.trim()
+  const error = $('nameError')
+  if (!name || [...name].length > 12 || /[\p{Cc}\p{Cf}]/u.test(name)) {
+    error.textContent = '昵称需要 1 至 12 个可见字符。'
+    error.hidden = false
+    return
+  }
+  try {
+    sessionStorage.setItem(key, name)
+  } catch (cause) {
+    console.error(cause)
+    error.textContent = '浏览器不允许记住昵称，请进入学校后填写。'
+    error.hidden = false
+    return
+  }
+  updateProfile()
+  error.hidden = true
+  $('profile').close()
+}
+window.addEventListener('pageshow',updateProfile)
+const counts = document.querySelectorAll('[data-school]')
+async function update() {
+  if (document.hidden) return
+  try {
+    const response = await fetch('/api/online', { cache: 'no-store' })
+    if (!response.ok) throw new Error('查询在线人数失败 ' + response.status)
+    const totals = await response.json()
+    for (const node of counts) {
+      const count = totals[node.dataset.school]
+      if (!Number.isInteger(count)) throw new Error('缺少学校在线人数')
+      node.textContent = count + ' 人在线'
+      node.toggleAttribute('data-ready', true)
+    }
+  } catch (error) {
+    console.error(error)
+    for (const node of counts) {
+      node.textContent = '暂时无法查询人数'
+      node.removeAttribute('data-ready')
+    }
+  }
+}
+update()
+document.addEventListener('visibilitychange', update)
+setInterval(update, 15000)
+</script>
+</body>
+</html>
