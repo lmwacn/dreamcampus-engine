@@ -90,6 +90,20 @@ const player = new Walker({ terrain, spawn })
 
 可选的 `terrain.flightBlock(player)` 返回 `inside`、`overhead`、`landing` 或空值，分别表示室内、上方遮挡、落地受阻或允许起降。复杂楼门可在 `terrain.transition(player, x, z)` 中处理过门，接管本次位移后返回 true。导览路径确认可通行后通过 `player.relocate(x, z, foot)` 移动，保留跳跃高度。模型、校界、可达楼层和自动导览由学校维护。
 
+### 校外漫游
+
+从 `@dreamcampus/engine/walker` 导入 `campusBoundary`。给出按顺序排列的校界顶点、沿墙外扩距离和可选的校门街区。以下模型的普通围墙外可走 25 米，南门街区延伸至 50 米。
+
+```js
+const area = campusBoundary({
+  outline: [[-60, -100], [60, -100], [60, 0], [-60, 0]],
+  margin: 25,
+  extensions: [[[-40, 0], [40, 0], [40, 50], [-40, 50]]],
+})
+```
+
+`area.contains(x, z)` 取外扩校园和各街区的并集，`area.inside(x, z)` 仅查询原始校园，`area.bounds` 按左、右、上、下给出整片范围的包围盒。`area.atFence(x, z, radius)` 检查距原始校界是否在指定半径内，默认 0.32 米。校门开口、围墙高度、站立面与海岸线由学校按实际模型处理。步行、飞行、寻路与存档恢复要使用一致的边界数据。纹理和底图仍按制作时的世界坐标采样。
+
 ## 统一操作
 
 | 操作 | 电脑 | 触屏 |

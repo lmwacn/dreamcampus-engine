@@ -105,8 +105,12 @@ async function say(page,message,scope='nearby') {
   await expect(page.locator('#co-chat')).toBeHidden({timeout})
 }
 async function point(guest,hash,scene){
+  // 同一校区的两处室外机位共用 scene。等本次跳转的坐标，避免沿用上次入场前的消息。
+  const before=guest.sent.length
   await guest.page.evaluate(value=>{location.hash=value},hash)
-  await expect.poll(()=>guest.sent.filter(p=>p.type==='travel').at(-1)?.scene,{timeout}).toBe(scene)
+  const lastTravel=()=>guest.sent.slice(before).findLast(p=>p.type==='travel')
+  await expect.poll(()=>lastTravel()?.scene,{timeout}).toBe(scene)
+  return lastTravel()
 }
 async function checkTouchLayout(page) {
   for(const [width,height] of [[320,568],[568,256],[844,390],[390,844]]) {
@@ -141,8 +145,7 @@ async function checkCrowd(guest, school, home, room) {
   const {page}=guest
   const bots=await browser.newPage()
   try {
-    await point(guest,home,room)
-    const pose=guest.sent.findLast(m=>m.type==='travel')
+    const pose=await point(guest,home,room)
     await bots.goto(url+'/api/session?school='+school)
     await bots.evaluate(({start, school})=>{
       const c=Math.cos(start.yaw),s=Math.sin(start.yaw)
@@ -184,6 +187,23 @@ async function checkCrowd(guest, school, home, room) {
   }finally{await bots.close()}
   await count(school,1)
   await expect(page.locator('.co-tag')).toHaveCount(0,{timeout})
+}
+
+async function checkResume(a,school,save) {
+  const countBefore=a.sent.filter(m=>m.type==='join').length
+  await a.page.goto(url)
+  await count(school,0)
+  await a.page.locator('a[href="/'+school+'/"]').click()
+  await a.page.locator('#co-login').waitFor()
+  await expect(a.page.locator('#co-name')).toHaveValue('小明',{timeout})
+  await expect(a.page.locator('#co-resume')).toBeChecked({timeout})
+  await a.page.locator('#co-enter').click()
+  await expect.poll(()=>a.sent.filter(m=>m.type==='join').length,{timeout}).toBe(countBefore+1)
+  await expect(a.page.locator('#co-status')).toHaveText('1 人在线',{timeout})
+  const restore=a.sent.findLast(m=>m.type==='join')
+  assert.equal(restore.scene,save.scene)
+  assert.ok(Math.hypot(restore.x-save.x,restore.z-save.z,restore.y-save.y)<.04,'存档位置应一致')
+  await expect(a.page.locator('#co-feed')).toBeEmpty()
 }
 
 async function check(school) {
@@ -334,20 +354,14 @@ async function check(school) {
     await count(school,1)
     await expect(b.page.locator('#co-status')).toHaveText('加入联机',{timeout})
     await b.page.close()
-    const countBefore=a.sent.filter(m=>m.type==='join').length
-    await a.page.goto(url)
-    await count(school,0)
-    await a.page.locator('a[href="/'+school+'/"]').click()
-    await a.page.locator('#co-login').waitFor()
-    await expect(a.page.locator('#co-name')).toHaveValue('小明',{timeout})
-    await expect(a.page.locator('#co-resume')).toBeChecked({timeout})
-    await a.page.locator('#co-enter').click()
-    await expect.poll(()=>a.sent.filter(m=>m.type==='join').length,{timeout}).toBe(countBefore+1)
-    await expect(a.page.locator('#co-status')).toHaveText('1 人在线',{timeout})
-    const restore=a.sent.findLast(m=>m.type==='join')
-    assert.equal(restore.scene,save.scene)
-    assert.ok(Math.hypot(restore.x-save.x,restore.z-save.z,restore.y-save.y)<.04,'存档位置应一致')
-    await expect(a.page.locator('#co-feed')).toBeEmpty()
+    await checkResume(a,school,save)
+    // 通过本校可分享的室外链接再次入场，检验扩展边界中的存档与校区标识。
+    for (const {hash,scene,x,z} of route?.exterior ?? []) {
+      const pose=await point(a,hash,scene)
+      assert.ok(Math.hypot(pose.x-x,pose.z-z)<.2,hash+' 未抵达指定位置')
+      await checkResume(a,school,pose)
+      console.log(school,hash,'校外存档恢复通过')
+    }
     if(route?.door)await checkDoor(a,route.door)
     if(route?.crowd)await checkCrowd(a,school,route.home,room)
     const directory = registered.find(s => s.id === school)?.directory

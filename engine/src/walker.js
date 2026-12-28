@@ -1,4 +1,5 @@
 import { spaceAt, stepBody, flyBody, tickBody } from './body.js'
+export { campusBoundary } from './campusBoundary.js'
 export { volumeIndex } from './volumeIndex.js'
 
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
