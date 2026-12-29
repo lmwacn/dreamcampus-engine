@@ -1,17 +1,7 @@
 import { readQuality } from './quality.js'
 
-// 掠过草尖、树梢时，像素中心可能落在三角形之外。只在实际覆盖的子采样点
-// 插值顶点色，避免颜色外推成负值或过曝。保留位置和纹理坐标原有的屏幕导数。
-export function samplePlantColors(T, shader) {
-  for (const stage of ['vertex', 'fragment']) {
-    const key = 'color_pars_' + stage
-    const source = stage + 'Shader'
-    shader[source] = shader[source].replace(
-      '#include <' + key + '>',
-      T.ShaderChunk[key].replaceAll('varying ', 'centroid varying '),
-    )
-  }
-}
+// 单独渲染的植被也用与校园主场景相同的顶点色插值。
+export { sampleVertexColors as samplePlantColors } from './quality.js'
 
 // 以米为单位的生长差异。相邻的梢共享同一段偏冠，枝条自己的朝向再带来小幅变化。
 // 不消耗树形生成器的随机序列，换季和增删远处树木都不改变同一根枝条。

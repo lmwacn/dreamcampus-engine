@@ -170,8 +170,16 @@ function hiddenFaces(buckets, compatible, record) {
 
 // 只改索引，不动盒子的位置、法线、UV、侧面和底面。每种删面组合共享一份几何。
 const variants = new WeakMap(), sources = new WeakMap()
+const batchCuts = new WeakSet()
 export function isBoxVariant(geometry, cube) {
   return geometry === cube || sources.get(geometry) === cube
+}
+
+// 整批卸载时使用。Three 的实例只释放自己的矩阵和颜色，裁剪出的几何仍需单独释放。
+// 同批次不同材质可能共用一份裁剪几何，单位盒和跨批次复用的整面变体不在集合内。
+export function disposeBatchInstance(mesh) {
+  mesh.dispose()
+  if (batchCuts.delete(mesh.geometry)) mesh.geometry.dispose()
 }
 
 function exposed(cube, mask) {
@@ -262,6 +270,7 @@ export function prepareBoxBatches(groups, cube, permanent) {
     if (!cache.has(key)) {
       const geometry = cutGeometry(cube, mask, pieces)
       sources.set(geometry, cube)
+      batchCuts.add(geometry)
       cache.set(key, geometry)
     }
     return cache.get(key)

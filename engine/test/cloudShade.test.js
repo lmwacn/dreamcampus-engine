@@ -3,6 +3,7 @@ import test from 'node:test'
 import * as T from 'three'
 import { createEnvironment } from '../src/environment.js'
 import { createSkyClock } from '../src/sky.js'
+import { sampleVertexColors } from '../src/quality.js'
 
 function cloudy() {
   const clock = createSkyClock({ hour: 12 })
@@ -19,6 +20,53 @@ function shader(mat) {
   mat.onBeforeCompile(s)
   return s
 }
+
+test('场景绑定覆盖标准顶点色和合批副本，保留底材钩子、UV 导数和释放后的原程序', () => {
+  const clock = cloudy()
+  for (const [Material, library] of [[T.MeshLambertMaterial,'lambert'], [T.MeshPhongMaterial,'phong'],
+    [T.MeshStandardMaterial,'standard']]) {
+    const source = new Material()
+    const original = source.onBeforeCompile = (s) => { s.uniforms.localTint = { value:.7 } }
+    const release = clock.bindCloudShade(T, new T.Group().add(new T.Mesh(new T.BoxGeometry(),source)))
+    const program = () => ({ ...T.ShaderLib[library], uniforms:{} })
+    const plain = program()
+    source.onBeforeCompile(plain)
+    assert.match(plain.vertexShader, /#include <color_pars_vertex>/)
+    const copy = source.clone()
+    copy.vertexColors = true
+    copy.onBeforeCompile = source.onBeforeCompile
+    const colored = program()
+    copy.onBeforeCompile(colored)
+    assert.equal(colored.uniforms.localTint.value,.7)
+    assert.ok(colored.uniforms.campusCloudRay)
+    for (const stage of ['vertex','fragment']) {
+      const text = colored[stage+'Shader']
+      assert.match(text,/centroid varying vec3 vColor;/)
+      assert.match(text,/centroid varying vec4 vColor;/)
+      assert.match(text,new RegExp('#include <uv_pars_'+stage+'>'))
+      assert.doesNotMatch(text,/centroid centroid/)
+      assert.doesNotMatch(T.ShaderChunk['color_pars_'+stage],/centroid/)
+    }
+    const once = { ...colored }
+    sampleVertexColors(T,colored)
+    assert.deepEqual(colored,once)
+    const direct = source.onBeforeCompile, windowView = program()
+    direct(windowView)
+    assert.ok(windowView.uniforms.campusCloudRay)
+    assert.equal(windowView.uniforms.localTint.value,.7)
+    release()
+    assert.equal(source.onBeforeCompile,original)
+  }
+})
+
+test('已有自定义颜色声明时不单独替换另一端的限定符', () => {
+  for (const stage of ['vertex','fragment']) {
+    const program = { ...T.ShaderLib.lambert, [stage+'Shader']:'varying vec3 customTint;' }
+    const before = { ...program }
+    sampleVertexColors(T,program)
+    assert.deepEqual(program,before)
+  }
+})
 
 test('云影沿地面移动，中心保留原有日照，暂停、阴雨和入夜不产生额外阴影', () => {
   const clock = cloudy()

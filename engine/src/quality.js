@@ -125,6 +125,18 @@ export async function waitForGraphics(renderer) {
   }
 }
 
+// MSAA 下，细三角形可能只盖住一个子样本。若在三角形外的像素中心计算颜色，
+// 线性外推会把正常顶点色变成负数。只改颜色的插值位置，保留位置和 UV 的屏幕导数。
+export function sampleVertexColors(T, shader) {
+  const vertex = '#include <color_pars_vertex>', fragment = '#include <color_pars_fragment>'
+  // 只处理成对的标准声明。植被和派生材质可能已经在自己的编译钩子里处理过。
+  if (!shader.vertexShader.includes(vertex) || !shader.fragmentShader.includes(fragment)) return
+  shader.vertexShader = shader.vertexShader.replace(vertex,
+    T.ShaderChunk.color_pars_vertex.replaceAll('varying ', 'centroid varying '))
+  shader.fragmentShader = shader.fragmentShader.replace(fragment,
+    T.ShaderChunk.color_pars_fragment.replaceAll('varying ', 'centroid varying '))
+}
+
 // 半浮点颜色附件与多重采样是两项独立能力。为当前颜色格式核对可用的样本数，
 // 防止支持浮点渲染却无法解析浮点 MSAA 的设备得到不完整的帧缓冲。
 export function sceneBuffer(T, renderer, budget, { floating = true, linearBytes = false } = {}) {

@@ -1,3 +1,5 @@
+import { sampleVertexColors } from './quality.js'
+
 // 一张小图记录各处太阳被遮住的比例与校园中心之差。路面、立面和树冠从同一世界位置
 // 取值。网格中央的间距约 16 米，越过校界后渐疏，不随相机平移或转头。
 const size = 25
@@ -71,7 +73,10 @@ export function createCloudShade(T) {
     const cache = mat.customProgramCacheKey
     const key = cache.call(mat) + '/campus-cloud'
     function prepare(shader, renderer) {
-      compile.call(this, shader, renderer)
+      // 合批副本可能比底材多出顶点色。窗景等独立调用底材回调时仍按原材质处理。
+      const material = this ?? mat
+      compile.call(material, shader, renderer)
+      if (material.vertexColors) sampleVertexColors(T, shader)
       // 覆面、格栅等派生材质会在编译时调用底材的回调，二者可能同时出现在场景里。
       if (shader.uniforms.campusCloudRay === ray || !shader.fragmentShader.includes(end)) return
       shader.uniforms.campusCloudRay = ray

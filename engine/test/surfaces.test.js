@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { inspectSurfaces, isBoxVariant, prepareBoxBatches, prepareStaticBoxes } from '@dreamcampus/engine/surfaces'
+import { disposeBatchInstance, inspectSurfaces, isBoxVariant, prepareBoxBatches, prepareStaticBoxes } from '@dreamcampus/engine/surfaces'
 
 const cube = new T.BoxGeometry()
 const road = { x:0,y:-.04,z:-22,w:34,h:.08,d:199 }
@@ -178,6 +178,47 @@ test('有变形或索引分组改变的盒子不能误用单位盒算法', () =>
 function batchesOf(meshes, shape = cube) {
   return new Map(meshes.map(m => [m.material, new Map([[shape, [[m.matrix, 0xabcdef]]]])]))
 }
+
+test('卸载房间只释放本批次裁剪几何一次，保留共享单位盒、整面变体和其他房间', () => {
+  const unit = new T.BoxGeometry()
+  const counts = new Map()
+  function watch(resource) {
+    if (!counts.has(resource)) {
+      counts.set(resource,0)
+      resource.addEventListener('dispose', () => counts.set(resource,counts.get(resource)+1))
+    }
+    return resource
+  }
+  function room() {
+    const walls = [0,8].map(x => mesh({x,y:0,z:-.2,w:3,h:3,d:.4}))
+    const panels = [0,8].map(x => mesh({x,y:0,z:-.05,w:1,h:1,d:.1}))
+    const groups = batchesOf([...walls,...panels],unit)
+    prepareBoxBatches(groups,unit)
+    const items = [...groups].map(([mat,table]) => {
+      const [g] = table.keys()
+      return watch(new T.InstancedMesh(watch(g),mat,1))
+    })
+    assert.equal(items[0].geometry,items[1].geometry)
+    assert.notEqual(items[0].geometry,unit)
+    return items
+  }
+  const a = room(), b = room()
+  assert.notEqual(a[0].geometry,b[0].geometry)
+  a.forEach(disposeBatchInstance)
+  assert.ok(a.every(m => counts.get(m) === 1))
+  assert.equal(counts.get(a[0].geometry),1)
+  assert.equal(counts.get(b[0].geometry),0)
+  b.forEach(disposeBatchInstance)
+  assert.equal(counts.get(b[0].geometry),1)
+  assert.equal(counts.get(unit),0)
+
+  const ground = mesh(tile), batches = batchesOf([ground,mesh(road)],unit)
+  prepareBoxBatches(batches,unit)
+  const [whole] = batches.get(ground.material).keys()
+  assert.notEqual(whole,unit)
+  disposeBatchInstance(new T.InstancedMesh(watch(whole),ground.material,1))
+  assert.equal(counts.get(whole),0)
+})
 
 function areaOn(geometry, side) {
   const group = geometry.groups.find(g => g.materialIndex === side)
