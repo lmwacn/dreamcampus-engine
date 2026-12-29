@@ -64,7 +64,7 @@ export function mountOutdoors(T, scene, { school, texture, panel, site, lighting
     finish = bindSurfaces(surfaces, light.sky.material.uniforms, { T, clock, liveGlass })
     env = cycle.attach(T, scene, { ...grounds, season, condition })
     // 场地配置中的乔木由 attach 实际创建，净空网格必须包含树冠。
-    updateDepth = createFlightDepth(T, scene)
+    updateDepth = createFlightDepth(T, scene, { walking: true })
   } catch (error) {
     env?.dispose()
     finish?.dispose()

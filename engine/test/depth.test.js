@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { mountOutdoors } from '@dreamcampus/engine/outdoors'
-import { aerialNear, createFlightDepth } from '@dreamcampus/engine/depth'
+import { aerialNear, walkingNear, createFlightDepth } from '@dreamcampus/engine/depth'
 
 test('普通透视与原镜头一致，航拍提高深度精度，落地恢复，降水与近处角色留出位置', () => {
   const camera = new T.PerspectiveCamera(53,16/9,.075,710)
@@ -114,7 +114,12 @@ test('庭院先种树再记录净空，移动到树冠时恢复近裁面，离�
       outdoors.prepare(camera,i*100,true,true)
       assert.equal(camera.near,x === 20 ? .07 : 4)
     }
+    // 落地时退出米级航拍档。开阔地面使用步行精度，贴近树干立即恢复原裁面。
+    camera.position.y = 1.65
     outdoors.prepare(camera,300,true,false)
+    assert.equal(camera.near,.5)
+    camera.position.x = 20
+    outdoors.prepare(camera,400,true,false)
     assert.equal(camera.near,.07)
   } finally {
     outdoors.dispose()
@@ -151,4 +156,98 @@ test('跟拍支架和场景根节点使用同一套世界坐标，四个偏轴�
     new T.Vector3(x,y,-1).unproject(camera).distanceTo(center)))
   assert.ok(Math.abs(radius - .45 - Math.max(...corners)) < 1e-8)
   assert.throws(() => aerialNear(new T.OrthographicCamera(),.1,()=>0),/透视/)
+})
+
+test('步行在开阔地分清远处窗墙，靠近墙体、第三人称或近处有玩家时恢复各自的近裁面', () => {
+  const scene = new T.Scene()
+  const wall = new T.Mesh(new T.BoxGeometry(8, 5, .1))
+  wall.position.set(0, 2.5, -1)
+  scene.add(wall)
+  const update = createFlightDepth(T, scene, { walking: true })
+  const a = new T.PerspectiveCamera(53,16/9,.075,710)
+  const b = new T.PerspectiveCamera(65,16/9,.115,5000)
+  a.position.set(0,1.65,22)
+  b.position.copy(a.position)
+  const original = a.projectionMatrix.clone()
+  // 200 米外前后差 2 厘米的窗框和墙面，至少间隔四档 24 位深度。
+  const z = d => new T.Vector3(0,0,-d).applyMatrix4(a.projectionMatrix).z
+  const steps = () => (z(200.02)-z(200)) * .5 * (2**24-1)
+  assert.ok(steps()<1)
+  update(a,false)
+  assert.equal(a.near,.5)
+  assert.ok(steps()>4)
+  assert.equal(a.far,710)
+  for (const i of [0,5,8,9]) assert.equal(Math.fround(a.projectionMatrix.elements[i]),Math.fround(original.elements[i]))
+  update(b,false)
+  assert.equal(b.near,.5)
+  for (const weather of [{rain:.1},{flakes:.03}]) {
+    update(a,false,weather)
+    assert.equal(a.near,.25)
+  }
+  update(a,false,{},true)
+  assert.ok(a.projectionMatrix.equals(original))
+  update(a,false)
+  assert.equal(a.near,.5)
+  a.position.z = -.83
+  update(a,false)
+  assert.ok(a.projectionMatrix.equals(original))
+  update(b,false,{},true)
+  assert.equal(b.near,.115)
+  a.position.set(0,40,12)
+  update(a,true)
+  assert.equal(a.near,4)
+  a.position.y=1.65
+  update(a,false)
+  assert.equal(a.near,.5)
+  a.near=.007
+  a.updateProjectionMatrix()
+  update(a,false,{},true)
+  assert.equal(a.near,.007)
+})
+
+test('步行净空按近裁面四角和实际眼高查询，净空变小立即降档，临界脚步不反复升档', () => {
+  const camera = new T.PerspectiveCamera(53,16/9,.075,710)
+  camera.position.set(4,1.65,-2)
+  const corner = new T.Vector3(1,1,-1).applyMatrix4(camera.projectionMatrixInverse)
+  const reach = .5 * corner.length() / camera.near
+  let free
+  const ceiling = (x,z,r,head) => {
+    assert.deepEqual([x,z],[4,-2])
+    assert.equal(head,camera.position.y+r)
+    return camera.position.y-free
+  }
+  let previous = camera.near
+  for (const [extra,near] of [[.33,.5],[.24,.5],[.17,.25],[.20,.25],[.28,.25],[.31,.5]]) {
+    free = reach+extra
+    previous = walkingNear(camera,camera.near,ceiling,{},false,previous)
+    assert.equal(previous,near)
+  }
+  assert.equal(walkingNear(camera,.075,()=>Infinity),.075)
+  assert.equal(walkingNear(camera,.075,()=>assert.fail('近处有角色时跳过高度查询'),{},true),.075)
+  assert.equal(walkingNear(camera,.61,()=>0),.61)
+})
+
+test('步行在同一大格内区分架空顶棚和栏杆，负坐标与八米分界都向安全一侧取整', () => {
+  const scene = new T.Scene()
+  function add(x,y,z,w,h,d) {
+    const part = new T.Mesh(new T.BoxGeometry(w,h,d))
+    part.position.set(x,y,z)
+    scene.add(part)
+  }
+  add(-2,4,-2,4,.2,4)
+  add(-3.5,1,-3.5,.1,2,.1)
+  add(4.5,7.88,4.5,.1,.1,.1)
+  const update = createFlightDepth(T,scene,{ walking:true })
+  const camera = new T.PerspectiveCamera(53,16/9,.075,710)
+  for (const [x,y,z,near] of [
+    [-.6,1.65,-.6,.5], [-3.45,1.65,-3.45,.075], [-.6,1.65,-.6,.5],
+    [-.6,3.7,-.6,.075], [4.5,6.95,4.5,.25], [4.5,7.7,4.5,.075], [4.5,8.1,4.5,.075],
+  ]) {
+    camera.position.set(x,y,z)
+    update(camera,false)
+    assert.equal(camera.near,near)
+  }
+  camera.position.set(-.6,1.65,-.6)
+  update(camera,true)
+  assert.equal(camera.near,.075, '飞行仍用原高度图')
 })

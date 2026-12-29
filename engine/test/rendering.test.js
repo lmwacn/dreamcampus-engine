@@ -5,7 +5,7 @@ import { bindQuality, createEnvironmentFilter, readQuality, renderBudget, resume
 import { createHighlights, createFocus } from '../src/optics.js'
 import { cameraWhite } from '../src/photometry.js'
 import { createContactSun, screenLight, surfaceLighting } from '../src/screenLight.js'
-import { createBatchPass, createCampusRenderer } from '../src/rendering.js'
+import { createBatchPass, createCampusRenderer, createDetailDistance } from '../src/rendering.js'
 
 test('载入中反复回收图形上下文时，恢复前不查询采样格式', async () => {
   let lost = false, ready = false
@@ -372,4 +372,21 @@ test('接触影按校区朝北方向和主眼旋转，阴雨和夜间不叠加�
   assert.equal(sun.value.w, 0)
   assert.ok(!screenLight(10).includes('campusSunView'))
   assert.ok(screenLight(16).includes('campusSunView'))
+})
+
+test('窗框整批分档在边界两侧保持稳定，换机位、镜像和另一栋楼独立计算', () => {
+  const range = createDetailDistance()
+  const lens = new T.PerspectiveCamera(), mirror = lens.clone()
+  const block = new T.Box3(new T.Vector3(-4,0,-5),new T.Vector3(4,12,0))
+  const other = block.clone()
+  for (const [z,visible] of [[119.97,true],[120.03,true],[120.22,false],[119.97,false],[119.78,true]]) {
+    lens.position.set(0,1.65,z)
+    mirror.position.set(0,1.65,240-z)
+    assert.equal(range(lens,block) <= 120,visible)
+    range(mirror,block)
+    assert.equal(range(lens,block) <= 120,visible)
+    if (z === 120.03) assert.equal(range(lens,other),z)
+  }
+  lens.position.z = 43
+  assert.equal(range(lens,block),43)
 })

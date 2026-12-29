@@ -81,6 +81,23 @@ export function createCampusRenderer(T, renderer, { small = false, budget = rend
   return { render, reset: response.reset, dispose }
 }
 
+// 分档只看离包围盒的米数。前后各留 20 厘米，让脚步和镜头晃动不反复切换整排窗框。
+// 每个镜头独立保存，镜面、主画面互不影响。变焦和像素预算仍由调用方即时换算。
+export function createDetailDistance() {
+  const views = new WeakMap()
+  return (camera, bounds) => {
+    let distances = views.get(camera)
+    if (!distances) views.set(camera, distances = new WeakMap())
+    const distance = bounds.distanceToPoint(camera.position)
+    const previous = distances.get(bounds)
+    // 跨机位直接使用实际值。连续移动时只滞后一个固定距离，不做逐帧插值。
+    const value = previous === undefined || Math.abs(distance-previous) > 1.5
+      ? distance : Math.max(distance-.2, Math.min(distance+.2, previous))
+    if (value !== previous) distances.set(bounds, value)
+    return value
+  }
+}
+
 // 只登记世界包围盒已知、没有子物体的静态批次。主相机和镜像的可见性各算一次，
 // 阴影贴图更新时保留画面外的投影物。可选回调只裁掉排在末尾的细节，不能增加绘制量。
 export function createBatchPass(T, batches, countForView) {
