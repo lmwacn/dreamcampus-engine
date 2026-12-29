@@ -17,19 +17,23 @@ const hints = {
 export function createControls({
   canvas, root, hint, stick, up, down, fly, verticalHint, getPlayer, canMove: allowMovement, canLook: allowLook = allowMovement,
   actions, getZoom, setZoom, invalidate, notify, onFlightChange,
-  standalone, takeoffHint = '上方空间不足，请挪到宽敞处起飞',
+  dragLook = false, takeoffHint = '上方空间不足，请挪到宽敞处起飞',
 }) {
   const win = canvas.ownerDocument.defaultView
   let paused = false
   const canMove = () => !paused && allowMovement()
   const canLook = () => !paused && allowLook()
-  // 在线沙箱以不透明来源加载预览。保留点击聚焦与触摸拖动，鼠标无需发起受限的指针锁定。
-  const keyboardView = win.self !== win.top && win.origin === 'null' && /^https?:$/.test(win.location.protocol)
+  // 跨域沙箱看不到宿主的权限列表。不透明来源的预览直接用拖动，普通网页保留原生锁定。
+  const embedded = win.self !== win.top
+  const frame = win.frameElement
+  const restricted = embedded && (win.origin === 'null' ||
+    (frame?.hasAttribute('sandbox') && !frame.sandbox.contains('allow-pointer-lock')))
+  let mouseMode = dragLook || restricted || !canvas.requestPointerLock ? 'drag' : 'lock'
   const listeners = new AbortController()
   const events = { signal: listeners.signal }
   const keys = new Set()
   const climb = new Map()
-  const touches = new Map()
+  const drags = new Map()
   let stickId = null, stickX = 0, stickY = 0
 
   function resetStick() {
@@ -37,11 +41,18 @@ export function createControls({
     stickX = stickY = 0
     stick.firstElementChild.style.transform = ''
   }
+  function endDrag(id) {
+    if (!drags.delete(id)) return
+    if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
+    if (!drags.size) canvas.classList.remove('grab')
+  }
+  function cancelMouseDrag() {
+    for (const [id, drag] of drags) if (drag.type === 'mouse') endDrag(id)
+  }
   function clear() {
     keys.clear()
     climb.clear()
-    touches.clear()
-    canvas.classList.remove('grab')
+    for (const id of drags.keys()) endDrag(id)
     resetStick()
   }
   function turn(dx, dy, speed) {
@@ -53,21 +64,30 @@ export function createControls({
     setZoom(Math.min(2, Math.max(0.76, getZoom() * factor)))
     invalidate()
   }
+  function mouseHint(state) {
+    if (mouseMode === 'lock') {
+      delete root.dataset.dragLook
+      hint.textContent = hints[state]
+    } else {
+      root.dataset.dragLook = ''
+      hint.textContent = mouseMode === 'retry' ? '按住左键拖动环视 · 点击重试锁定' : '按住左键拖动环视'
+    }
+  }
   const look = createMouseLook({
     canvas, canLook, clear,
     rotate: (dx, dy) => turn(dx, -dy, 0.0023),
     onChange(state) {
       root.classList.toggle('looking', state === 'locked')
       root.dataset.pointer = state === 'locked' ? 'locked' : 'free'
-      hint.textContent = keyboardView ? '点击后用 [ ] 转向 · I 抬头 · K 低头' : hints[state]
+      if (state === 'locked') mouseMode = 'lock'
+      mouseHint(state)
     },
     onError(error) {
       console.warn('鼠标未锁定', error)
-      const message = win.self !== win.top || !canvas.requestPointerLock
-        ? '当前窗口无法锁定鼠标，请用 Chrome 打开独立页'
-        : '未能锁定鼠标，请点击画面重试'
-      hint.textContent = message
-      notify(message)
+      // 普通网页有时只会短暂拒绝锁定。允许单击重试，拖动时不重复申请。
+      mouseMode = embedded || !canvas.requestPointerLock ? 'drag' : 'retry'
+      mouseHint('free')
+      notify(hint.textContent)
     },
   })
 
@@ -118,6 +138,7 @@ export function createControls({
     invalidate()
   }
   win.addEventListener('keydown', (e) => {
+    if (e.key === 'Alt' || e.code === 'Escape') cancelMouseDrag()
     if (!canMove() || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.target.isContentEditable ||
         e.target.closest?.('input, textarea, select')) return
     const shortcut = shortcuts[e.code]
@@ -145,7 +166,7 @@ export function createControls({
   }, { ...events, passive: false })
 
   function gap() {
-    const [a, b] = touches.values()
+    const [a, b] = drags.values()
     return Math.max(4, Math.hypot(a.x - b.x, a.y - b.y))
   }
   canvas.addEventListener('pointerdown', (e) => {
@@ -154,36 +175,39 @@ export function createControls({
     if (e.pointerType === 'mouse') {
       if (e.altKey || look.altHeld || !canLook() || actions.restore?.()) return
       if (look.active()) return actions.primary?.()
-      if (standalone) return notify('内嵌预览无法锁定鼠标，请从下方打开独立页')
-      if (!keyboardView) look.request()
-      return
+      if (mouseMode === 'lock') return look.request()
     }
+    // 鼠标和触屏共用拖动灵敏度，混合输入不能组成双指缩放。
+    if (drags.size && drags.values().next().value.type !== e.pointerType) return
     canvas.setPointerCapture(e.pointerId)
-    touches.set(e.pointerId, { x: e.clientX, y: e.clientY, travel: 0, start: e.timeStamp })
-    if (touches.size > 1) for (const touch of touches.values()) touch.travel = Infinity
+    drags.set(e.pointerId, { type: e.pointerType, x: e.clientX, y: e.clientY, travel: 0, start: e.timeStamp })
+    if (drags.size > 1) for (const drag of drags.values()) drag.travel = Infinity
     canvas.classList.add('grab')
   }, events)
   canvas.addEventListener('pointermove', (e) => {
-    const drag = touches.get(e.pointerId)
-    if (!drag || !canMove()) return
-    const before = touches.size === 2 ? gap() : 0
+    const drag = drags.get(e.pointerId)
+    if (!drag) return
+    if (!canMove() || (drag.type === 'mouse' && (!(e.buttons & 1) || e.altKey || !canLook()))) return endDrag(e.pointerId)
+    const before = drags.size === 2 ? gap() : 0
     const dx = drag.x - e.clientX, dy = e.clientY - drag.y
     drag.travel += Math.abs(dx) + Math.abs(dy)
     drag.x = e.clientX
     drag.y = e.clientY
     if (before) zoom(gap() / before)
-    else if (touches.size === 1) turn(dx, dy, 3.08 / Math.max(510, win.innerHeight))
+    else if (drags.size === 1 && (dx || dy)) turn(dx, dy, 3.08 / Math.max(510, win.innerHeight))
   }, events)
   canvas.addEventListener('pointerup', (e) => {
-    const drag = touches.get(e.pointerId)
-    if (drag && drag.travel < 5 && e.timeStamp - drag.start < 500 && canMove() && !actions.restore?.()) {
-      actions.tap?.(e)
-    }
+    const drag = drags.get(e.pointerId)
+    if (!drag) return
+    endDrag(e.pointerId)
+    if (drag.travel >= 5 || e.timeStamp - drag.start >= 500 || !canMove()) return
+    if (drag.type === 'mouse') {
+      if (mouseMode === 'retry' && !e.altKey) look.request()
+    } else if (!actions.restore?.()) actions.tap?.(e)
   }, events)
-  canvas.addEventListener('lostpointercapture', (e) => {
-    touches.delete(e.pointerId)
-    if (!touches.size) canvas.classList.remove('grab')
-  }, events)
+  canvas.addEventListener('pointercancel', (e) => endDrag(e.pointerId), events)
+  canvas.addEventListener('lostpointercapture', (e) => endDrag(e.pointerId), events)
+  canvas.addEventListener('blur', cancelMouseDrag, events)
 
   function steer(e) {
     if (stickId !== e.pointerId) return
@@ -262,13 +286,11 @@ export function bindWalkToolbar({ player, camera, getZoom, setZoom, notify, inva
   if (standalone) {
     $('standalone').href = standalone
     $('standalone').hidden = false
-    $('mouseHint').hidden = true
-    $('previewHelp').hidden = false
   }
   return createControls({
     root: document.documentElement, hint: $('lookHint'), canvas: $('scene'),
     fly: $('fly'), stick: $('stick'), up: $('up'), down: $('down'),
-    standalone, notify, invalidate, verticalHint: $('vert'), takeoffHint,
+    dragLook: !!standalone, notify, invalidate, verticalHint: $('vert'), takeoffHint,
     getPlayer: () => player,
     canMove: () => !$('modal').open,
     canLook: () => !$('modal').open && $('times').hidden,

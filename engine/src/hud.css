@@ -60,6 +60,10 @@ body[data-campus] #toast {
 #app #trip i { background: var(--hud-blue) }
 #hud #sun b { font: 600 15px/1 var(--hud-font); font-variant-numeric: tabular-nums; letter-spacing: 0 }
 #hud #hints, #app #note { font-weight: 500; letter-spacing: 0 }
+[data-drag-look] #scene { cursor: grab }
+[data-drag-look] #scene.grab { cursor: grabbing }
+.dragHelp, [data-drag-look] .lockHelp { display: none }
+[data-drag-look] .dragHelp { display: inline }
 #hud kbd, #app #entry kbd {
   background: white;
   color: var(--hud-ink);
