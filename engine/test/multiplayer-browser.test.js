@@ -7,7 +7,7 @@ const skip = process.env.DREAMCAMPUS_BROWSER_TEST !== '1'
 
 // 用固定时钟验证短时显示和慢回显，不依赖网络速度及校园模型加载时间。
 test('聊天范围、独立草稿、无历史、回显超时与重连', {skip}, async t => {
-  const browser = await chromium.launch({channel:'chrome'})
+  const browser = await chromium.launch()
   t.after(()=>browser.close())
   const page = await browser.newPage({viewport:{width:320,height:568}})
   const errors = []

@@ -186,7 +186,7 @@ export async function captureViews({
   readQuality(url.search)
   const photo = reference ? await readReference(reference) : undefined
   await mkdir(output, { recursive: true })
-  const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
   const results = []
   try {
     const inspector = await browser.newPage()

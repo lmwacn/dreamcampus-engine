@@ -240,7 +240,7 @@ async function main(args) {
   if (options.baseline && (!Array.isArray(baseline?.runs) || !baseline.runs.length))
     throw new Error('基线缺少采样轮次 ' + options.baseline)
   const { chromium } = await import('@playwright/test')
-  const browser = await chromium.launch({ channel: 'chrome', timeout: 120000 })
+  const browser = await chromium.launch({ timeout: 120000 })
   try {
     const runs = []
     let sha256

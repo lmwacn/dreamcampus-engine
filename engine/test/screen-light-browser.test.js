@@ -8,7 +8,7 @@ const skip = process.env.DREAMCAMPUS_BROWSER_TEST !== '1'
 // 使用确定的透视深度场直接读回引擎的两个片元输出。中心细杆、连续斜面与
 // 近邻高度差互相独立，不依赖校园模型、抗锯齿档位或显示器的色彩空间。
 test('薄边和斜面使用各自法线，跨层漏色弱于真实接触，三种采样路径保持一致', { skip }, async t => {
-  const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
   t.after(() => browser.close())
   const page = await browser.newPage()
   const shaders = [

@@ -6,7 +6,7 @@ import { chromium } from '@playwright/test'
 const skip = process.env.DREAMCAMPUS_BROWSER_TEST !== '1'
 
 async function testPage(t) {
-  const browser = await chromium.launch({ channel:'chrome', args:['--enable-unsafe-swiftshader'] })
+  const browser = await chromium.launch({ args:['--enable-unsafe-swiftshader'] })
   t.after(() => browser.close())
   const page = await browser.newPage()
   const errors = []

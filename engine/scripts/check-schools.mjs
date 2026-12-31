@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 const schools = process.argv.slice(2)
 if (!schools.length) throw new Error('请传入已完成构建的学校目录')
 const { chromium, expect } = createRequire(resolve(schools[0], 'package.json'))('@playwright/test')
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 const options = { timeout: 15000 }
 try {
   const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version

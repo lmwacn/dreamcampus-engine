@@ -6,7 +6,7 @@ import { chromium, expect } from '@playwright/test'
 const skip = process.env.DREAMCAMPUS_BROWSER_TEST !== '1'
 
 test('实景照片支持小屏标记、文件校验、失败保留草稿和切换地点', { skip }, async t => {
-  const browser = await chromium.launch({channel:'chrome'})
+  const browser = await chromium.launch()
   t.after(() => browser.close())
   const page = await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true})
   const errors = [], posts = []

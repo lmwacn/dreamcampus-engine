@@ -8,7 +8,7 @@ import { campusPage } from '../src/campus-page.js'
 const skip = process.env.DREAMCAMPUS_BROWSER_TEST !== '1'
 
 test('进校页等候主包、按阶段显示进度，久等或下载失败时可以重试', { skip }, async t => {
-  const browser = await chromium.launch({ channel: 'chrome' })
+  const browser = await chromium.launch()
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 320, height: 568 } })
   const dir = await mkdtemp(join(tmpdir(), 'campus-arrival-'))

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 
 const schools = process.argv.slice(2)
 if (!schools.length) throw new Error('请传入已完成构建的学校目录')
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 
 async function check(school) {
   const page = await browser.newPage({ viewport: { width: 780, height: 490 }, reducedMotion: 'no-preference' })

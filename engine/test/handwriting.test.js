@@ -17,7 +17,7 @@ test('手写工具导入不依赖 DOM，未加载字库时不能把系统替代�
 
 const skip = process.env.DREAMCAMPUS_BROWSER_TEST !== '1'
 test('离线加载、字形、笔压、宽度与画布状态，重进书写位置保留同一笔迹', { skip }, async t => {
-  const browser = await chromium.launch({ channel: 'chrome' })
+  const browser = await chromium.launch()
   t.after(() => browser.close())
   const page = await browser.newPage()
   // 直接测试公开模块。页面只提供三个本地文件，不从网络获取字体。

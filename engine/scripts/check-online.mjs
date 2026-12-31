@@ -402,7 +402,7 @@ try {
   }
   execFileSync('go',['build','-o',exe,'.'],{cwd,stdio:'inherit'})
   await start()
-  browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling',
+  browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling',
     '--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']})
   for(const school of selected) await check(school)
 }finally{
